@@ -134,6 +134,35 @@ Deno.serve(async (request: Request) => {
       value && typeof value === "object" && "status" in value && ["failure", "warning"].includes(String((value as Record<string, unknown>).status).toLowerCase())
     );
     const status = !response.ok ? "failed" : hasSkuFailure ? "partial" : "success";
+    if (response.ok && Array.isArray(input.mappings)) {
+      const responseMap = result && typeof result === "object" ? result as Record<string, Record<string, unknown>> : {};
+      const mappingRows = input.mappings.flatMap((raw: unknown) => {
+        if (!raw || typeof raw !== "object") return [];
+        const item = raw as Record<string, unknown>;
+        const sku = typeof item.seller_sku === "string" ? item.seller_sku : "";
+        const flipkartProductId = typeof item.flipkart_product_id === "string" ? item.flipkart_product_id : "";
+        const remoteStatus = String(responseMap[sku]?.status ?? "success").toLowerCase();
+        if (!sku || !flipkartProductId || remoteStatus === "failure") return [];
+        return [{
+          marketplace: "flipkart",
+          product_id: item.product_id,
+          variant_id: item.variant_id,
+          seller_sku: sku,
+          flipkart_product_id: flipkartProductId,
+          flipkart_listing_id: typeof item.flipkart_listing_id === "string" ? item.flipkart_listing_id : null,
+          listing_status: typeof item.listing_status === "string" ? item.listing_status : "PENDING",
+          last_sync_status: remoteStatus === "warning" ? "warning" : "success",
+          last_sync_at: new Date().toISOString(),
+          last_error: remoteStatus === "warning" ? JSON.stringify(responseMap[sku]) : null,
+          updated_at: new Date().toISOString(),
+        }];
+      });
+      if (mappingRows.length) {
+        const { error: mappingError } = await admin.from("marketplace_listing_mappings")
+          .upsert(mappingRows, { onConflict: "marketplace,seller_sku" });
+        if (mappingError) console.error("Flipkart mapping upsert failed:", mappingError.message);
+      }
+    }
     if (jobId) await admin.from("marketplace_sync_jobs").update({
       status,
       http_status: response.status,
