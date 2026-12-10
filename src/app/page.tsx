@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import MarketplacePanel from "@/components/marketplace-panel";
 
 type Product = { id:string; name:string; brand:string; sku:string; audience:string; type:string; size:string; color:string; mrp:number; price:number; cost:number; stock:number; reorder:number; imageUrl:string };
 type Supplier = { id:string; name:string; contact:string; phone:string; email:string; gstin:string; balance:number };
@@ -10,13 +11,13 @@ type Purchase = { id:string; supplier:string; product:string; quantity:number; r
 type Sale = { id:string; product:string; quantity:number; unitPrice:number; subtotal:number; tax:number; total:number; payment:string; billType:string; customer:string; date:string };
 type Movement = { id:string; product:string; quantity:number; reason:string; source:string; date:string };
 type Store = { products:Product[]; suppliers:Supplier[]; customers:Customer[]; staff:Staff[]; purchases:Purchase[]; sales:Sale[]; movements:Movement[] };
-type Tab = "Dashboard"|"Products"|"Suppliers"|"Purchases"|"Inventory"|"Sales & POS"|"Customers"|"Staff"|"Reports";
+type Tab = "Dashboard"|"Products"|"Suppliers"|"Purchases"|"Inventory"|"Sales & POS"|"Customers"|"Staff"|"Reports"|"Marketplace";
 type Values = Record<string,string>;
 const EMPTY:Store={products:[],suppliers:[],customers:[],staff:[],purchases:[],sales:[],movements:[]};
 const tabs: {name:Tab;icon:string;group:string}[]=[
 {name:"Dashboard",icon:"▦",group:"OVERVIEW"},{name:"Products",icon:"◇",group:"CATALOGUE"},{name:"Inventory",icon:"▤",group:"CATALOGUE"},
 {name:"Suppliers",icon:"♧",group:"PROCUREMENT"},{name:"Purchases",icon:"⇩",group:"PROCUREMENT"},
-{name:"Sales & POS",icon:"▣",group:"SELLING"},{name:"Customers",icon:"♙",group:"SELLING"},{name:"Staff",icon:"♚",group:"ADMINISTRATION"},{name:"Reports",icon:"▥",group:"ADMINISTRATION"}];
+{name:"Sales & POS",icon:"▣",group:"SELLING"},{name:"Customers",icon:"♙",group:"SELLING"},{name:"Staff",icon:"♚",group:"ADMINISTRATION"},{name:"Reports",icon:"▥",group:"ADMINISTRATION"},{name:"Marketplace",icon:"⇄",group:"CHANNELS"}];
 const id=()=>globalThis.crypto?.randomUUID?.()??`${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const today=()=>new Date().toISOString().slice(0,10);
 const money=(n:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(n||0);
