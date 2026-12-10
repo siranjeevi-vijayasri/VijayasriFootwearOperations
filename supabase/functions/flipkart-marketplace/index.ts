@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": Deno.env.get("OPS_ALLOWED_ORIGIN") ?? "https://vijaysri-footwear-operations.example",
+  "Access-Control-Allow-Origin": Deno.env.get("OPS_ALLOWED_ORIGIN") ?? "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json",
@@ -142,7 +142,7 @@ Deno.serve(async (request: Request) => {
         const sku = typeof item.seller_sku === "string" ? item.seller_sku : "";
         const flipkartProductId = typeof item.flipkart_product_id === "string" ? item.flipkart_product_id : "";
         const remoteStatus = String(responseMap[sku]?.status ?? "success").toLowerCase();
-        if (!sku || !flipkartProductId || remoteStatus === "failure") return [];
+        if (!sku || !flipkartProductId || typeof item.product_id !== "string" || typeof item.variant_id !== "string" || remoteStatus === "failure") return [];
         return [{
           marketplace: "flipkart",
           product_id: item.product_id,
