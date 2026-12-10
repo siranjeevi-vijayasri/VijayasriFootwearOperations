@@ -31,6 +31,16 @@ These migrations establish the relational product/colour/SKU/image model, invent
 
 The migrations do not migrate live catalogue records and do not connect the two Supabase projects. The Operations schema keeps colour options separate from size SKUs so one gallery can be reused across every size of the same colour. Back up the target project and review the SQL in a staging project before applying it to production.
 
+## Flipkart marketplace integration
+
+- [ ] Resume the dedicated Operations Supabase project before applying this integration.
+- [ ] Apply `supabase/migrations/20261210_flipkart_marketplace.sql` after the four base Operations migrations.
+- [ ] Deploy `supabase/functions/flipkart-marketplace` with JWT verification enabled.
+- [ ] Configure `FLIPKART_APP_ID`, `FLIPKART_APP_SECRET` and the actual `OPS_ALLOWED_ORIGIN` as Edge Function secrets.
+- [ ] Confirm seller account API approval, Flipkart FSNs, HSN/tax codes and fulfilment location ID.
+- [ ] Validate connection, one existing listing read, one price update, one stock update and one inactive test listing before bulk operations.
+- [ ] Implement shared available-stock calculation and marketplace order reservations before enabling automatic inventory sync.
+
 ## Still required before live shop transactions
 
 - [ ] Create the dedicated Operations Supabase project and configure its URL/public anon key as deployment environment variables.
