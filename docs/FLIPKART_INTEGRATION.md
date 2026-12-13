@@ -23,12 +23,21 @@ Listing create/update/price/inventory calls support a maximum batch size of 10 S
 1. Resume the dedicated `VijayasriOperations` Supabase project. Do not use the public `VijayasriFootwear` catalogue project for Operations data.
 2. Apply the four base migrations in `docs/PRODUCTION_READINESS.md` in order.
 3. Apply `supabase/migrations/20261210_flipkart_marketplace.sql`.
-4. Deploy the Edge Function `flipkart-marketplace` with JWT verification enabled.
-5. Set Edge Function secrets:
+4. Apply `supabase/migrations/20261213_marketplace_product_attributes.sql`.
+5. Deploy the Edge Function `flipkart-marketplace` with JWT verification enabled.
+6. Set Edge Function secrets:
    - `FLIPKART_APP_ID`
    - `FLIPKART_APP_SECRET`
    - `OPS_ALLOWED_ORIGIN` (the actual Operations app origin)
 6. Ensure the signed-in user has an active row in `public.staff_profiles` with role `owner`, `admin` or `manager`.
+
+## Product-entry fields
+
+The Operations product form groups shared model data and one or more sellable SKU variants. Variant rows carry seller SKU, size, colour, barcode, HSN/GST, MRP, selling price, cost and stock. Channel-specific product details are stored separately for Flipkart and Amazon, including vertical, category-specific attributes, generic name, manufacturer/packer/importer identity and address, country of origin, brand approval reference, tax code, package weight/dimensions, fulfilment profile, dispatch SLA, shipping provider, procurement type, shipping fee and image URLs.
+
+Footwear attributes include audience, footwear type, material, closure, pattern, sole material, heel/ankle/heel details, occasion, ideal use, toe shape, warranty and sales-package contents. The category attributes JSON field is intentionally extensible: populate the exact category-specific keys and accepted values from the Seller Hub template for the selected Flipkart vertical. A generic form cannot guarantee every category-specific mandatory attribute in advance.
+
+Saving a product is separate from marketplace publishing. Keep the listing inactive until its FSN, seller location, tax mapping, brand approval (where required) and category validations have been confirmed.
 
 The function uses Supabase's built-in `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` environment variables. Do not expose these secrets to the browser or commit them to Git.
 
