@@ -90,6 +90,7 @@ export default function MarketplacePanel() {
         <div className="panel-title"><div><h2>Activation checklist</h2><p>Required before the first live listing or inventory update.</p></div></div>
         <ul className="checklist">
           <li><span className="pill success">Ready</span> Organization-scoped Flipkart product metadata and approval fields are in the Operations database.</li>
+          <li><span className="pill success">Deployed</span> Flipkart Edge Function is deployed with JWT verification and organization/brand approval checks.</li>
           <li><span className="pill warning">Pending</span> Add FLIPKART_APP_ID and FLIPKART_APP_SECRET as Supabase Edge Function secrets.</li>
           <li><span className="pill warning">Pending</span> Confirm Seller API connection and retrieve the seller location ID through the Onboarding API.</li>
           <li><span className="pill warning">Pending</span> Confirm Walkaroo and Bata brand approvals and retain their request IDs.</li>
