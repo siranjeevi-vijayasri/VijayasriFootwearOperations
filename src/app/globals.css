@@ -27,3 +27,4 @@
 
 
 .brand-approval-cell{display:grid;gap:6px;min-width:138px}.brand-approval-cell select,.brand-approval-cell input{width:100%;min-width:0;max-width:100%;font-size:12px;padding:7px 8px}
+.flipkart-mapping-cell{display:grid;gap:6px;min-width:138px}.flipkart-mapping-cell input{width:100%;min-width:0;max-width:100%;font-size:12px;padding:7px 8px}.flipkart-mapping-cell .button{white-space:nowrap;padding:6px 8px;font-size:11px}
