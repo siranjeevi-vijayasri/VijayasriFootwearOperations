@@ -23,8 +23,9 @@ The dedicated Operations Supabase project currently reports these applied migrat
 9. `20261213111505 dual_marketplace_product_attributes`
 10. `20261213112853 flipkart_seller_listing_fields`
 11. `20261213113423 defer_amazon_channel_writes`
+12. `202612131139xx persist_footwear_attributes`
 
-The marketplace migrations add reusable product/variant metadata, Flipkart-specific seller location, package, shipping fee and brand approval fields, and the `create_product_with_flipkart_details` RPC. The latest migration restricts authenticated marketplace writes and sync jobs to `flipkart` and revokes access to the generic dual-channel creation RPC. Amazon-specific metadata columns remain dormant for a later release. These migrations are additive and do not migrate/delete existing products.
+The marketplace migrations add reusable product/variant metadata, Flipkart-specific seller location, package, shipping fee and brand approval fields, the `create_product_with_flipkart_details` RPC, and persistence for detailed footwear descriptors in `products.attributes.footwear_attributes`. The latest migration restricts authenticated marketplace writes and sync jobs to `flipkart` and revokes access to the generic dual-channel creation RPC. Amazon-specific metadata columns remain dormant for a later release. These migrations are additive and do not migrate/delete existing products.
 
 Do not apply the older `20261213_marketplace_product_attributes.sql` draft: it targets a different schema generation (`staff_profiles` / `ops_has_role`) and is not the schema currently used by the live Operations project.
 
