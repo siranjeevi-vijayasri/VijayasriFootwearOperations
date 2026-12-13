@@ -26,6 +26,8 @@ Apply these files in order to the dedicated Operations Supabase project only:
 2. `supabase/migrations/20261122_operations_transactions_audit.sql`
 3. `supabase/migrations/20261123_sales_returns_role_rls.sql`
 4. `supabase/migrations/20261124_immutable_ledger_permissions.sql`
+5. `supabase/migrations/20261210_flipkart_marketplace.sql`
+6. `supabase/migrations/20261213_marketplace_product_attributes.sql`
 
 These migrations establish the relational product/colour/SKU/image model, inventory balances and ledger, idempotent reservations, purchase receipt, POS sale, customer return request/approval, staff profiles, role-aware RLS, audit events, image Storage and private invoice/document Storage.
 
@@ -35,6 +37,7 @@ The migrations do not migrate live catalogue records and do not connect the two 
 
 - [ ] Resume the dedicated Operations Supabase project before applying this integration.
 - [ ] Apply `supabase/migrations/20261210_flipkart_marketplace.sql` after the four base Operations migrations.
+- [ ] Apply `supabase/migrations/20261213_marketplace_product_attributes.sql` after the marketplace mapping migration.
 - [ ] Deploy `supabase/functions/flipkart-marketplace` with JWT verification enabled.
 - [ ] Configure `FLIPKART_APP_ID`, `FLIPKART_APP_SECRET` and the actual `OPS_ALLOWED_ORIGIN` as Edge Function secrets.
 - [ ] Confirm seller account API approval, Flipkart FSNs, HSN/tax codes and fulfilment location ID.
@@ -46,7 +49,8 @@ The migrations do not migrate live catalogue records and do not connect the two 
 - [ ] Create the dedicated Operations Supabase project and configure its URL/public anon key as deployment environment variables.
 - [ ] Apply and test all migrations in a staging project; verify RLS with each role and anonymous access.
 - [ ] Build the Operations login/session UI and connect all modules to Supabase. The current Next.js page is still a localStorage prototype.
-- [ ] Replace local-only product entry with model + colour + size variant management and unique SKU validation.
+- [x] Expand the local product-entry form with model details, multiple size/colour SKU rows, footwear attributes, HSN/GST, manufacturer/packer/importer data, packaging, fulfilment and marketplace identifiers.
+- [ ] Connect the expanded product form to the dedicated Operations Supabase schema and enforce category-specific required fields from the active marketplace template.
 - [ ] Implement Storage uploads in the Operations product-image library, multi-file previews, URL entries, primary image, ordering, removal and variant association.
 - [ ] Connect supplier, purchase, receipt, POS, customer, return, staff and report screens to the database RPCs and tables.
 - [ ] Add invoice/PDF generation, GST configuration and numbering, payment settlement/refunds and supplier reconciliation.
