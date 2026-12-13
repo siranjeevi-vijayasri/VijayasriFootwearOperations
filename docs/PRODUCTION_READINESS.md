@@ -35,22 +35,24 @@ The migrations do not migrate live catalogue records and do not connect the two 
 
 ## Flipkart marketplace integration
 
-- [ ] Resume the dedicated Operations Supabase project before applying this integration.
-- [ ] Apply `supabase/migrations/20261210_flipkart_marketplace.sql` after the four base Operations migrations.
-- [ ] Apply `supabase/migrations/20261213_marketplace_product_attributes.sql` after the marketplace mapping migration.
-- [ ] Deploy `supabase/functions/flipkart-marketplace` with JWT verification enabled.
-- [ ] Configure `FLIPKART_APP_ID`, `FLIPKART_APP_SECRET` and the actual `OPS_ALLOWED_ORIGIN` as Edge Function secrets.
-- [ ] Confirm seller account API approval, Flipkart FSNs, HSN/tax codes and fulfilment location ID.
-- [ ] Validate connection, one existing listing read, one price update, one stock update and one inactive test listing before bulk operations.
+- [x] Confirm the dedicated Operations Supabase project is active.
+- [ ] Review and apply `20261214_dual_marketplace_product_attributes.sql` against the current live schema.
+- [ ] Complete the app's Supabase Auth/session integration and use the atomic product RPC for product + marketplace metadata creation.
+- [ ] Deploy the Flipkart adapter with JWT verification enabled and configure its credentials as Edge Function secrets.
+- [ ] Complete Amazon SP-API developer registration, seller authorisation, Product Listing role approval and LWA/AWS signing configuration.
+- [ ] Fetch Amazon.in Product Type Definitions for each selected footwear product type; persist the schema version/checksum and validate required/conditional attributes.
+- [ ] Confirm seller account API access, Flipkart FSNs/location ID and Amazon ASIN/GTIN exemption/product identifiers.
+- [ ] Validate one SKU read, one price update, one stock update and one inactive test listing per channel before bulk operations.
 - [ ] Implement shared available-stock calculation and marketplace order reservations before enabling automatic inventory sync.
 
 ## Still required before live shop transactions
 
-- [ ] Create the dedicated Operations Supabase project and configure its URL/public anon key as deployment environment variables.
-- [ ] Apply and test all migrations in a staging project; verify RLS with each role and anonymous access.
-- [ ] Build the Operations login/session UI and connect all modules to Supabase. The current Next.js page is still a localStorage prototype.
-- [x] Expand the local product-entry form with model details, multiple size/colour SKU rows, footwear attributes, HSN/GST, manufacturer/packer/importer data, packaging, fulfilment and marketplace identifiers.
-- [ ] Connect the expanded product form to the dedicated Operations Supabase schema and enforce category-specific required fields from the active marketplace template.
+- [ ] Configure `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in Netlify for the dedicated Operations project.
+- [ ] Complete and validate Supabase Auth/session handling and organization selection; the Next.js page remains localStorage-backed at this point.
+- [ ] Connect product creation and product/variant reads to the atomic marketplace RPC and live organization schema; keep all other modules disabled for real transactions until their RPC wiring is complete.
+- [ ] Verify RLS with each role and anonymous access in a staging environment.
+- [x] Expand product entry with shared footwear details, size/colour SKU rows, HSN/GST, manufacturer/packer/importer data, packaging, fulfilment, Flipkart fields and Amazon product-type, identifier, variation, bullet-point, search-term and category-attribute fields.
+- [ ] Connect the expanded product form to the dedicated Operations Supabase schema and enforce category-specific required fields from the active marketplace schema.
 - [ ] Implement Storage uploads in the Operations product-image library, multi-file previews, URL entries, primary image, ordering, removal and variant association.
 - [ ] Connect supplier, purchase, receipt, POS, customer, return, staff and report screens to the database RPCs and tables.
 - [ ] Add invoice/PDF generation, GST configuration and numbering, payment settlement/refunds and supplier reconciliation.
@@ -58,7 +60,7 @@ The migrations do not migrate live catalogue records and do not connect the two 
 - [ ] Add an authenticated, retryable catalogue sync worker using the Operations integration outbox. Do not let the public browser write into Operations tables.
 - [ ] Migrate catalogue products/images with a mapping report and duplicate/missing-image checks.
 - [ ] Test stock sync, size availability, colour image selection, cart and WhatsApp enquiry end to end.
-- [ ] Add marketplace adapters only after seller API access and approval; Amazon/Flipkart sync is not enabled by these migrations.
+- [ ] Complete server-side Amazon SP-API and Flipkart adapters only after seller API access and approval; the product-entry fields and metadata schema do not themselves publish listings.
 - [ ] Run security review, accessibility/mobile checks, load checks and full regression tests.
 
 ## Go-live gates
