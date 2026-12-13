@@ -84,7 +84,7 @@ export default function OperationsPage(){
    const {data:details, error:detailsError}=await supabase.from("marketplace_product_details").select("*").eq("org_id",activeOrgId);
    const {data:variantDetails,error:variantDetailsError}=await supabase.from("marketplace_variant_details").select("*").eq("org_id",activeOrgId);
    if(!mounted)return;
-   if(detailsError||variantDetailsError){setAuthError("Could not load marketplace product details. Apply the dual-marketplace migration first.");setWorkspaceLoading(false);return;}
+   if(detailsError||variantDetailsError){setAuthError("Could not load Flipkart product details. Confirm the Flipkart seller-fields migration is applied.");setWorkspaceLoading(false);return;}
    const detailMap=new Map((details||[]).map(x=>[x.product_id+":"+x.marketplace,x]));
    const variantMap=new Map((variantDetails||[]).map(x=>[x.variant_id+":"+x.marketplace,x]));
    const loaded:Product[]=[];
@@ -228,9 +228,6 @@ export default function OperationsPage(){
   <Field label="Package length (cm)" name="packageLength" type="number" value={values.packageLength||""} onChange={update}/>
   <Field label="Package width (cm)" name="packageWidth" type="number" value={values.packageWidth||""} onChange={update}/>
   <Field label="Package height (cm)" name="packageHeight" type="number" value={values.packageHeight||""} onChange={update}/>
-  <div className="form-section-title">05 · Marketplace identifiers and media</div>
-  <Field label="Flipkart FSN (existing catalogue match)" name="flipkartFsn" value={values.flipkartFsn||""} onChange={update}/>
-  <Field label="Flipkart seller listing ID" name="flipkartListingId" value={values.flipkartListingId||""} onChange={update}/>
   <div className="form-section-title">05 · Flipkart listing setup</div>
   <Field label="Default Flipkart FSN (optional; can be entered per SKU row)" name="flipkartFsn" value={values.flipkartFsn||""} onChange={update}/>
   <Field label="Default Flipkart seller listing ID (optional)" name="flipkartListingId" value={values.flipkartListingId||""} onChange={update}/>
@@ -246,7 +243,8 @@ export default function OperationsPage(){
   <Field label="Package name / identifier" name="packageName" value={values.packageName||"DEFAULT"} onChange={update}/>
   <Field label="Package description" name="packageDescription" value={values.packageDescription||""} onChange={update}/>
   <Choice label="Fragile package" name="packageFragile" value={values.packageFragile||"false"} options={["false","true"]} onChange={update}/>
-  <Field label="Primary product image URL"  name="imageUrl" value={values.imageUrl||""} onChange={update}/>
+  <div className="form-section-title">06 · Images and category attributes</div>
+  <Field label="Primary product image URL" name="imageUrl" value={values.imageUrl||""} onChange={update}/>
   <label className="field field-wide"><span>Additional image URLs (one HTTPS URL per line)</span><textarea name="additionalImageUrls" rows={3} value={values.additionalImageUrls||""} onChange={e=>update("additionalImageUrls",e.target.value)}/></label>
   <label className="field field-wide"><span>Flipkart category attributes (JSON copied from the Seller Hub category template)</span><textarea name="marketplaceAttributes" rows={4} value={values.marketplaceAttributes||""} placeholder={'{"sizeChart":"India","upperMaterial":"Synthetic","occasion":"Casual"}'} onChange={e=>update("marketplaceAttributes",e.target.value)}/></label>
   </>;
