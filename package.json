@@ -13,7 +13,9 @@
     "next": "^15.5.6",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
-    "@supabase/supabase-js": "^2.57.4"
+    "@supabase/supabase-js": "^2.57.4",
+    "@zxing/browser": "^0.1.5",
+    "react-barcode": "^1.6.1"
   },
   "devDependencies": {
     "@types/node": "^22.18.6",
@@ -22,6 +24,7 @@
     "eslint": "^9.36.0",
     "eslint-config-next": "^15.5.6",
     "typescript": "^5.9.2",
-    "@eslint/eslintrc": "^3.3.1"
+    "@eslint/eslintrc": "^3.3.1",
+    "@types/react-barcode": "^1.6.3"
   }
 }
