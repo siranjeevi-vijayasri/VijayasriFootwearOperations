@@ -2,6 +2,8 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import MarketplacePanel from "@/components/marketplace-panel";
+import { getSupabaseBrowserClient } from "@/lib/supabase";
+import type { Session } from "@supabase/supabase-js";
 
 type Product = {
  id:string; modelId:string; name:string; brand:string; sku:string; audience:string; type:string; category:string;
@@ -44,6 +46,14 @@ function Empty({title,detail}:{title:string;detail:string}){return <div classNam
 function DataTable({headers,children}:{headers:string[];children:React.ReactNode}){return <div className="table-wrap"><table><thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div>;}
 
 export default function OperationsPage(){
+ const supabase=useMemo(()=>getSupabaseBrowserClient(),[]);
+ const [session,setSession]=useState<Session|null>(null);
+ const [authReady,setAuthReady]=useState(false);
+ const [authEmail,setAuthEmail]=useState("");
+ const [authPassword,setAuthPassword]=useState("");
+ const [authError,setAuthError]=useState("");
+ const [orgId,setOrgId]=useState<string|null>(null);
+ const [workspaceLoading,setWorkspaceLoading]=useState(false);
  const [store,setStore]=useState<Store>(EMPTY);
  const [hydrated,setHydrated]=useState(false);
  const [tab,setTab]=useState<Tab>("Dashboard");
@@ -51,8 +61,56 @@ export default function OperationsPage(){
  const [query,setQuery]=useState("");
  const [notice,setNotice]=useState("");
  const [showForm,setShowForm]=useState(false);
- useEffect(()=>{try{const saved=localStorage.getItem("vijayasri-operations-demo-v1");if(saved){const parsed=JSON.parse(saved) as Store;setStore({...EMPTY,...parsed});}}catch{setNotice("Saved local demo data could not be read. Starting with an empty workspace.");}setHydrated(true);},[]);
- useEffect(()=>{if(hydrated){localStorage.setItem("vijayasri-operations-demo-v1",JSON.stringify(store));}},[store,hydrated]);
+ useEffect(()=>{
+  if(!supabase){try{const saved=localStorage.getItem("vijayasri-operations-demo-v1");if(saved){const parsed=JSON.parse(saved) as Store;setStore({...EMPTY,...parsed});}}catch{setNotice("Saved local demo data could not be read. Starting with an empty workspace.");}setHydrated(true);return;}
+  let mounted=true;
+  supabase.auth.getSession().then(({data,error})=>{if(!mounted)return;if(error)setAuthError(error.message);setSession(data.session);setAuthReady(true);setHydrated(true);});
+  const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,nextSession)=>{setSession(nextSession);setAuthReady(true);setHydrated(true);});
+  return ()=>{mounted=false;subscription.unsubscribe();};
+ },[supabase]);
+ useEffect(()=>{if(!supabase&&hydrated){localStorage.setItem("vijayasri-operations-demo-v1",JSON.stringify(store));}},[store,hydrated,supabase]);
+ useEffect(()=>{
+  if(!supabase||!session?.user)return;
+  let mounted=true;
+  (async()=>{
+   setWorkspaceLoading(true);
+   const {data:membership,error:membershipError}=await supabase.from("org_memberships").select("org_id").eq("user_id",session.user.id).eq("status","active").limit(1).maybeSingle();
+   if(!mounted)return;
+   if(membershipError||!membership?.org_id){setAuthError(membershipError?.message||"No active Operations organisation is linked to this login.");setWorkspaceLoading(false);return;}
+   const activeOrgId=membership.org_id as string;setOrgId(activeOrgId);
+   const {data:rows,error}=await supabase.from("products").select("id,product_code,name,model_number,audience,footwear_type,description,hsn_code,default_gst_rate,brand_id,category_id,brands(name),categories(name),product_variants(id,sku,cost_price,mrp,selling_price,reorder_level,gst_rate,size_id,color_id,sizes(size_label),colors(name),inventory_balances(on_hand_qty,reserved_qty,damaged_qty))").eq("org_id",activeOrgId);
+   if(!mounted)return;
+   if(error){setAuthError("Could not load products: "+error.message);setWorkspaceLoading(false);return;}
+   const {data:details, error:detailsError}=await supabase.from("marketplace_product_details").select("*").eq("org_id",activeOrgId);
+   const {data:variantDetails,error:variantDetailsError}=await supabase.from("marketplace_variant_details").select("*").eq("org_id",activeOrgId);
+   if(!mounted)return;
+   if(detailsError||variantDetailsError){setAuthError("Could not load marketplace product details. Apply the dual-marketplace migration first.");setWorkspaceLoading(false);return;}
+   const detailMap=new Map((details||[]).map(x=>[x.product_id+":"+x.marketplace,x]));
+   const variantMap=new Map((variantDetails||[]).map(x=>[x.variant_id+":"+x.marketplace,x]));
+   const loaded:Product[]=[];
+   for(const p of rows||[]){
+    const fk=detailMap.get(p.id+":flipkart")||{};const am=detailMap.get(p.id+":amazon")||{};
+    for(const v of p.product_variants||[]){
+     const fkv=variantMap.get(v.id+":flipkart")||{};const amv=variantMap.get(v.id+":amazon")||{};
+     const b=(v.inventory_balances||[])[0]||{};
+     const imgs=Array.isArray(am.image_urls)&&am.image_urls.length?am.image_urls:(Array.isArray(fk.image_urls)?fk.image_urls:[]);
+     loaded.push({
+      id:v.id,modelId:p.id,name:p.name,brand:p.brands?.name||"",sku:v.sku,audience:p.audience||"unisex",type:p.footwear_type||"Other",category:p.categories?.name||"",
+      size:v.sizes?.size_label||"",color:v.colors?.name||"",mrp:Number(v.mrp)||0,price:Number(v.selling_price)||0,cost:Number(v.cost_price)||0,
+      stock:Math.max(0,Number(b.on_hand_qty||0)-Number(b.reserved_qty||0)-Number(b.damaged_qty||0)),reorder:Number(v.reorder_level)||0,imageUrl:imgs[0]||"",
+      modelNumber:p.model_number||"",description:p.description||"",material:"",closureType:"",pattern:"",soleMaterial:"",heelHeight:"",occasion:"",idealFor:"",toeShape:"",heelType:"",ankleHeight:"",warranty:"",salesPackage:"",genericName:am.generic_name||fk.generic_name||"",
+      hsnCode:p.hsn_code||"",gstRate:Number(v.gst_rate??p.default_gst_rate)||0,taxCode:fk.tax_code||"",countryOfOrigin:am.country_of_origin||fk.country_of_origin||"India",
+      manufacturerName:am.manufacturer_name||fk.manufacturer_name||"",manufacturerAddress:am.manufacturer_address||fk.manufacturer_address||"",packerName:am.packer_name||fk.packer_name||"",packerAddress:am.packer_address||fk.packer_address||"",importerName:am.importer_name||fk.importer_name||"",importerAddress:am.importer_address||fk.importer_address||"",
+      brandApprovalReference:fk.brand_authorization_reference||am.brand_authorization_reference||"",packageWeight:String(am.package_weight_kg||fk.package_weight_kg||""),packageLength:String(am.package_length_cm||fk.package_length_cm||""),packageWidth:String(am.package_width_cm||fk.package_width_cm||""),packageHeight:String(am.package_height_cm||fk.package_height_cm||""),
+      fulfilmentProfile:fk.fulfillment_profile||"",dispatchSla:String(fk.dispatch_sla_days||""),shippingProvider:fk.shipping_provider||"",procurementType:fk.procurement_type||"",shippingFee:String(fk.shipping_fee||""),flipkartFsn:fkv.external_product_id||fk.external_product_id||"",flipkartListingId:"",amazonAsin:amv.asin||am.asin||"",
+      amazonProductType:am.product_type||"",amazonItemTypeKeyword:am.item_type_keyword||"",amazonBrowseNode:am.browse_node_id||"",amazonExternalProductId:amv.external_product_id||am.external_product_id||"",amazonExternalProductIdType:amv.external_product_id_type||am.external_product_id_type||"",amazonManufacturerPartNumber:am.manufacturer_part_number||"",amazonModelName:am.model_name||"",amazonTargetGender:am.target_gender||"",amazonAgeRange:am.age_range_description||"",amazonSizeSystem:am.size_system||"India",amazonSizeClass:am.size_class||"",amazonVariationTheme:amv.variation_theme||am.variation_theme||"",amazonParentSku:amv.parent_seller_sku||am.parent_seller_sku||"",amazonFulfilmentChannel:amv.fulfillment_channel||am.fulfillment_channel||"DEFAULT",amazonConditionType:"new_new",amazonBulletPoints:Array.isArray(am.bullet_points)?am.bullet_points.join("\n"):"",amazonSearchTerms:am.search_terms||"",additionalImageUrls:imgs.slice(1).join("\n"),marketplaceAttributes:JSON.stringify(fk.category_attributes||{}),amazonAttributes:JSON.stringify(am.category_attributes||{})
+     });
+    }
+   }
+   setStore(current=>({...current,products:loaded}));setWorkspaceLoading(false);
+  })().catch(error=>{if(mounted){setAuthError(error instanceof Error?error.message:"Unexpected database error.");setWorkspaceLoading(false);}});
+  return ()=>{mounted=false;};
+ },[supabase,session?.user.id]);
  const update=(name:string,value:string)=>setValues(v=>({...v,[name]:value}));
  const reset=()=>{setValues({});setShowForm(false);};
  const addMovement=(product:Product,quantity:number,reason:string,source:string)=>({id:id(),product:product.name,quantity,reason,source,date:new Date().toISOString()});
@@ -66,7 +124,7 @@ export default function OperationsPage(){
  const setPage=(t:Tab)=>{setTab(t);setQuery("");setNotice("");reset();};
  const notify=(s:string)=>{setNotice(s);setShowForm(false);setValues({});};
  const startForm=(defaults:Values={})=>{setValues(defaults);setShowForm(true);setNotice("");};
- const saveProduct=(e:FormEvent<HTMLFormElement>)=>{
+ const saveProduct=async (e:FormEvent<HTMLFormElement>)=>{
   e.preventDefault();
   const modelId=id();
   const lines=(values.variantRows||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
@@ -97,8 +155,26 @@ export default function OperationsPage(){
   };
   const created:Product[]=variants.map(v=>({...shared,id:id(),sku:v.sku,size:v.size,color:v.color,mrp:number(v.mrp),price:number(v.price),cost:number(v.cost),stock:number(v.stock),reorder:number(v.reorder)}));
   if(created.some(p=>p.stock<0||p.cost<0||p.mrp<0||p.price<0||p.reorder<0)){setNotice("Variant quantities and prices cannot be negative.");return;}
+  if(supabase&&orgId){
+   const imageUrls=[values.imageUrl,...(values.additionalImageUrls||"").split(/\r?\n/)].map(x=>x.trim()).filter(Boolean);
+   const parseJson=(raw:string)=>raw.trim()?JSON.parse(raw):{};
+   const common={country_of_origin:values.countryOfOrigin||"India",manufacturer_name:values.manufacturerName||"",manufacturer_address:values.manufacturerAddress||"",packer_name:values.packerName||"",packer_address:values.packerAddress||"",importer_name:values.importerName||"",importer_address:values.importerAddress||"",brand_authorization_reference:values.brandApprovalReference||"",package_weight_kg:values.packageWeight||null,package_length_cm:values.packageLength||null,package_width_cm:values.packageWidth||null,package_height_cm:values.packageHeight||null,image_urls:imageUrls};
+   const marketplaceDetails=[
+    {marketplace:"flipkart",...common,tax_code:values.taxCode||"",fulfillment_profile:values.fulfilmentProfile||"",dispatch_sla_days:values.dispatchSla||null,shipping_provider:values.shippingProvider||"",procurement_type:values.procurementType||"",shipping_fee:values.shippingFee||null,external_product_id:values.flipkartFsn||"",category_attributes:parseJson(values.marketplaceAttributes||""),variants:variants.map(v=>({seller_sku:v.sku,external_product_id:values.flipkartFsn||"",color_name:v.color,size_label:v.size,offer_price:number(v.price),list_price:number(v.mrp)}))},
+    {marketplace:"amazon",...common,product_type:values.amazonProductType||"",item_type_keyword:values.amazonItemTypeKeyword||"",browse_node_id:values.amazonBrowseNode||"",external_product_id:values.amazonExternalProductId||"",external_product_id_type:values.amazonExternalProductIdType||"",asin:values.amazonAsin||"",manufacturer_part_number:values.amazonManufacturerPartNumber||"",model_name:values.amazonModelName||values.modelNumber||"",target_gender:values.amazonTargetGender||"",age_range_description:values.amazonAgeRange||"",size_system:values.amazonSizeSystem||"India",size_class:values.amazonSizeClass||"",variation_theme:values.amazonVariationTheme||"",parent_seller_sku:values.amazonParentSku||"",fulfillment_channel:values.amazonFulfilmentChannel||"DEFAULT",bullet_points:(values.amazonBulletPoints||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean),search_terms:values.amazonSearchTerms||"",category_attributes:parseJson(values.amazonAttributes||""),variants:variants.map(v=>({seller_sku:v.sku,asin:values.amazonAsin||"",external_product_id:values.amazonExternalProductId||"",external_product_id_type:values.amazonExternalProductIdType||"",parent_seller_sku:values.amazonParentSku||"",variation_theme:values.amazonVariationTheme||"",color_name:v.color,size_label:v.size,size_map:values.amazonSizeClass||"",offer_price:number(v.price),list_price:number(v.mrp),fulfillment_channel:values.amazonFulfilmentChannel||"DEFAULT"}))}
+   ];
+   const {data:productId,error}=await supabase.rpc("create_product_with_marketplace_details",{p_org_id:orgId,p_product:{product_code:values.modelNumber?.trim()||variants[0].sku,model_number:values.modelNumber||null,name:values.name.trim(),brand:values.brand.trim(),category:values.category.trim(),audience:(values.audience||"Unisex").toLowerCase(),footwear_type:values.type||"Other",description:values.description||"",hsn_code:values.hsnCode||"",default_gst_rate:number(values.gstRate),image_urls:imageUrls},p_variants:variants.map(v=>({sku:v.sku,size_label:v.size,color_name:v.color,cost_price:number(v.cost),mrp:number(v.mrp),selling_price:number(v.price),gst_rate:number(values.gstRate),reorder_level:number(v.reorder),opening_qty:number(v.stock)})),p_marketplace_details:marketplaceDetails});
+   if(error||!productId){setNotice("Product was not saved to Supabase: "+(error?.message||"No product ID returned."));return;}
+   const {data:dbVariants,error:variantError}=await supabase.from("product_variants").select("id,sku").eq("org_id",orgId).eq("product_id",productId);
+   if(variantError){setNotice("Product was created, but its variants could not be reloaded: "+variantError.message);return;}
+   const idBySku=new Map((dbVariants||[]).map(v=>[v.sku,v.id]));
+   const persisted=created.map(p=>({...p,id:idBySku.get(p.sku)||p.id,modelId:productId}));
+   setStore(current=>({...current,products:[...persisted,...current.products]}));
+   notify(persisted.length===1?"Product and SKU saved to Operations Supabase.":"Product model and "+persisted.length+" size/colour SKUs saved to Operations Supabase.");
+   return;
+  }
   setStore(s=>({...s,products:[...created,...s.products],movements:[...created.filter(p=>p.stock>0).map(p=>addMovement(p,p.stock,"Opening stock","Product setup")),...s.movements]}));
-  notify(created.length===1?"Product and SKU created.":"Product model and "+created.length+" size/colour SKUs created.");
+  notify(created.length===1?"Product and SKU created in local demo.":"Product model and "+created.length+" size/colour SKUs created in local demo.");
 };
  const saveSupplier=(e:FormEvent<HTMLFormElement>)=>{e.preventDefault();setStore(s=>({...s,suppliers:[{id:id(),name:values.name.trim(),contact:values.contact||"",phone:values.phone||"",email:values.email||"",gstin:values.gstin||"",balance:number(values.balance)},...s.suppliers]}));notify("Supplier added.");};
  const saveCustomer=(e:FormEvent<HTMLFormElement>)=>{e.preventDefault();setStore(s=>({...s,customers:[{id:id(),name:values.name.trim(),phone:values.phone||"",email:values.email||"",notes:values.notes||""},...s.customers]}));notify("Customer added.");};
@@ -209,6 +285,10 @@ export default function OperationsPage(){
  if(tab==="Staff")return <section className="panel"><PanelTitle title="Staff directory" description="Role assignments for planning access control" action={headerAction("Add staff",()=>startForm())}/>{showForm&&renderForm()}{store.staff.length?<DataTable headers={["Staff member","Email","Assigned role","Status"]}>{store.staff.map(s=><tr key={s.id}><td><strong>{s.name}</strong></td><td>{s.email}</td><td><span className="pill">{s.role}</span></td><td>{s.active?"Active":"Inactive"}</td></tr>)}</DataTable>:<Empty title="No staff records" detail="Add staff members and assign intended roles. Login and permissions require Supabase Auth."/>}<div className="notice"><span>i</span><p>Role labels are informational in this local prototype. They do not restrict access. Enforced staff permissions will be implemented with authenticated server-side checks and database row-level security.</p></div></section>;
  return <><section className="metric-grid"><Metric label="Total sales" value={money(allSales)} note={`${store.sales.length} receipts`} icon="↗"/><Metric label="Recorded gross margin" value={money(grossProfit)} note="Calculated using current product cost" icon="◈"/><Metric label="Purchase value" value={money(store.purchases.reduce((a,p)=>a+p.total,0))} note="Recorded purchase entries" icon="⇩"/><Metric label="Inventory units" value={String(stockUnits)} note="Current SKU quantities" icon="▤"/></section><section className="panel"><PanelTitle title="Reports" description="Export the current local demo records as CSV"/><div className="report-actions"><button className="button secondary" onClick={()=>exportCsv("vijayasri-products.csv",[["SKU","Product","Brand","Audience","Size","Colour","MRP","Price","Cost","Stock"],...store.products.map(p=>[p.sku,p.name,p.brand,p.audience,p.size,p.color,String(p.mrp),String(p.price),String(p.cost),String(p.stock)])])}>Export products</button><button className="button secondary" onClick={()=>exportCsv("vijayasri-sales.csv",[["Receipt","Date","Product","Qty","Unit price","Subtotal","Tax","Total","Payment","Bill type","Customer"],...store.sales.map(s=>[s.id,s.date,s.product,String(s.quantity),String(s.unitPrice),String(s.subtotal),String(s.tax),String(s.total),s.payment,s.billType,s.customer])])}>Export sales</button><button className="button secondary" onClick={()=>exportCsv("vijayasri-purchases.csv",[["Reference","Date","Supplier","Product","Qty","Unit cost","Total","Status"],...store.purchases.map(p=>[p.id,p.date,p.supplier,p.product,String(p.quantity),String(p.unitCost),String(p.total),p.status])])}>Export purchases</button><button className="button secondary" onClick={()=>exportCsv("vijayasri-stock-ledger.csv",[["Date","Product","Quantity","Reason","Source"],...store.movements.map(m=>[m.date,m.product,String(m.quantity),m.reason,m.source])])}>Export stock ledger</button></div><div className="report-note">Profit is an indicative prototype calculation using the current product cost field. For accurate realised profit, the production database will preserve cost snapshots on each sale and purchase.</div></section></>;
  };
- return <main className="app-shell"><aside className="sidebar"><a className="brand" href="#" onClick={e=>{e.preventDefault();setPage("Dashboard");}}><span className="brand-mark">V</span><span><strong>Vijayasri</strong><small>FOOTWEAR OPERATIONS</small></span></a><div className="workspace-label">WORKSPACE</div><nav className="nav-list" aria-label="Main navigation">{tabs.map(t=><button key={t.name} className={tab===t.name?"nav-item active":"nav-item"} onClick={()=>setPage(t.name)}><span className="nav-icon">{t.icon}</span><span>{t.name}</span></button>)}</nav><div className="sidebar-bottom"><div className="store-avatar">VF</div><div><strong>Vijayasri Footwear</strong><small>Local demo workspace</small></div></div></aside><section className="main-panel"><header className="topbar"><div className="breadcrumb">Workspace <span>/</span> {tab}</div><div className="topbar-right"><span className="environment"><i/> Local demo · {hydrated?"Saved":"Loading"}</span><button className="user-avatar" title="Demo workspace">VF</button></div></header><div className="page-content"><div className="page-heading"><div><p className="eyebrow">{tab==="Dashboard"?"OVERVIEW":"OPERATIONS"}</p><h1>{tab==="Dashboard"?"Store overview":tab}</h1><p className="subheading">{tab==="Dashboard"?"A consolidated view of your store activity.":`Manage ${tab.toLowerCase()} in one workspace.`}</p></div>{tab!=="Dashboard"&&<span className="date-label">Vijayasri Footwear</span>}</div>{notice&&<div className="toast" role="status">{notice}<button onClick={()=>setNotice("")}>×</button></div>}{renderContent()}<footer>Vijayasri Footwear Operations <span>•</span> Local demo data is stored in this browser only</footer></div></section></main>;
+ if(supabase&&!authReady)return <main className="app-shell"><section className="main-panel"><div className="page-content"><section className="panel"><h1>Connecting to Vijayasri Operations…</h1></section></div></section></main>;
+ if(supabase&&!session)return <main className="app-shell"><section className="main-panel"><div className="page-content"><section className="panel"><p className="eyebrow">VIJAYASRI FOOTWEAR OPERATIONS</p><h1>Sign in</h1><p className="subheading">Use your authorised Operations account to access the shared product catalogue.</p>{authError&&<div className="notice"><span>!</span><p>{authError}</p></div>}<form className="form-card" onSubmit={async e=>{e.preventDefault();setAuthError("");const {error}=await supabase.auth.signInWithPassword({email:authEmail,password:authPassword});if(error)setAuthError(error.message);}}><div className="form-grid"><label className="field"><span>Email</span><input type="email" autoComplete="username" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} required/></label><label className="field"><span>Password</span><input type="password" autoComplete="current-password" value={authPassword} onChange={e=>setAuthPassword(e.target.value)} required/></label></div><div className="form-actions"><button className="button primary" type="submit">Sign in securely</button></div></form></section></div></section></main>;
+ if(supabase&&session&&workspaceLoading)return <main className="app-shell"><section className="main-panel"><div className="page-content"><section className="panel"><h1>Loading your Operations workspace…</h1>{authError&&<p>{authError}</p>}</section></div></section></main>;
+ if(supabase&&session&&!orgId)return <main className="app-shell"><section className="main-panel"><div className="page-content"><section className="panel"><h1>Workspace access unavailable</h1><p>{authError||"No active organisation membership was found."}</p><button className="button secondary" onClick={()=>supabase.auth.signOut()}>Sign out</button></section></div></section></main>;
+ return <main className="app-shell"><aside className="sidebar"><a className="brand" href="#" onClick={e=>{e.preventDefault();setPage("Dashboard");}}><span className="brand-mark">V</span><span><strong>Vijayasri</strong><small>FOOTWEAR OPERATIONS</small></span></a><div className="workspace-label">WORKSPACE</div><nav className="nav-list" aria-label="Main navigation">{tabs.map(t=><button key={t.name} className={tab===t.name?"nav-item active":"nav-item"} onClick={()=>setPage(t.name)}><span className="nav-icon">{t.icon}</span><span>{t.name}</span></button>)}</nav><div className="sidebar-bottom"><div className="store-avatar">VF</div><div><strong>Vijayasri Footwear</strong><small>{supabase?"Shared Supabase workspace":"Local demo workspace"}</small></div></div></aside><section className="main-panel"><header className="topbar"><div className="breadcrumb">Workspace <span>/</span> {tab}</div><div className="topbar-right"><span className="environment"><i/> {supabase?"Supabase · "+(hydrated?"Connected":"Loading"):"Local demo · "+(hydrated?"Saved":"Loading")}</span>{supabase&&<button className="button secondary" onClick={()=>supabase.auth.signOut()}>Sign out</button>}<button className="user-avatar" title="Vijayasri workspace">VF</button></div></header><div className="page-content"><div className="page-heading"><div><p className="eyebrow">{tab==="Dashboard"?"OVERVIEW":"OPERATIONS"}</p><h1>{tab==="Dashboard"?"Store overview":tab}</h1><p className="subheading">{tab==="Dashboard"?"A consolidated view of your store activity.":`Manage ${tab.toLowerCase()} in one workspace.`}</p></div>{tab!=="Dashboard"&&<span className="date-label">Vijayasri Footwear</span>}</div>{notice&&<div className="toast" role="status">{notice}<button onClick={()=>setNotice("")}>×</button></div>}{renderContent()}<footer>Vijayasri Footwear Operations <span>•</span> {supabase?"Products and marketplace metadata are stored in the Operations database. Other modules remain local until connected.":"Local demo data is stored in this browser only."}</footer></div></section></main>;
 }
 function Metric({label,value,note,icon}:{label:string;value:string;note:string;icon:string}){return <article className="metric-card"><div className="metric-top"><span>{label}</span><span className="metric-icon">{icon}</span></div><strong className="metric-value">{value}</strong><p>{note}</p></article>;}
