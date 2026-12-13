@@ -131,7 +131,7 @@ Deno.serve(async (request: Request) => {
 
   let jobId: string | null = null;
   try {
-    if (action === "create_listing" || action === "update_listing") {
+    if (["create_listing", "update_listing", "update_price", "update_inventory"].includes(action)) {
       const skus = Object.keys(listings ?? {});
       const { data: mappings, error: mappingError } = await admin.from("marketplace_variant_details")
         .select("seller_sku,product_id,variant_id,external_product_id")
