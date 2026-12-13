@@ -1,17 +1,19 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import MarketplacePanel from "@/components/marketplace-panel";
 
 type Product = {
  id:string; modelId:string; name:string; brand:string; sku:string; audience:string; type:string; category:string;
  size:string; color:string; mrp:number; price:number; cost:number; stock:number; reorder:number; imageUrl:string;
  modelNumber:string; description:string; material:string; closureType:string; pattern:string; soleMaterial:string; heelHeight:string;
+ occasion:string; idealFor:string; toeShape:string; heelType:string; ankleHeight:string; warranty:string; salesPackage:string; genericName:string;
  hsnCode:string; gstRate:number; taxCode:string; countryOfOrigin:string;
  manufacturerName:string; manufacturerAddress:string; packerName:string; packerAddress:string; importerName:string; importerAddress:string;
  brandApprovalReference:string; packageWeight:string; packageLength:string; packageWidth:string; packageHeight:string;
  fulfilmentProfile:string; dispatchSla:string; shippingProvider:string; procurementType:string; shippingFee:string;
  flipkartFsn:string; flipkartListingId:string; amazonAsin:string; additionalImageUrls:string; marketplaceAttributes:string; amazonAttributes:string;
-}
+};
 type Supplier = { id:string; name:string; contact:string; phone:string; email:string; gstin:string; balance:number };
 type Customer = { id:string; name:string; phone:string; email:string; notes:string };
 type Staff = { id:string; name:string; email:string; role:string; active:boolean };
@@ -19,13 +21,13 @@ type Purchase = { id:string; supplier:string; product:string; quantity:number; r
 type Sale = { id:string; product:string; quantity:number; unitPrice:number; subtotal:number; tax:number; total:number; payment:string; billType:string; customer:string; date:string };
 type Movement = { id:string; product:string; quantity:number; reason:string; source:string; date:string };
 type Store = { products:Product[]; suppliers:Supplier[]; customers:Customer[]; staff:Staff[]; purchases:Purchase[]; sales:Sale[]; movements:Movement[] };
-type Tab = "Dashboard"|"Products"|"Suppliers"|"Purchases"|"Inventory"|"Sales & POS"|"Customers"|"Staff"|"Reports";
+type Tab = "Dashboard"|"Products"|"Suppliers"|"Purchases"|"Inventory"|"Sales & POS"|"Customers"|"Staff"|"Reports"|"Marketplace";
 type Values = Record<string,string>;
 const EMPTY:Store={products:[],suppliers:[],customers:[],staff:[],purchases:[],sales:[],movements:[]};
 const tabs: {name:Tab;icon:string;group:string}[]=[
 {name:"Dashboard",icon:"▦",group:"OVERVIEW"},{name:"Products",icon:"◇",group:"CATALOGUE"},{name:"Inventory",icon:"▤",group:"CATALOGUE"},
 {name:"Suppliers",icon:"♧",group:"PROCUREMENT"},{name:"Purchases",icon:"⇩",group:"PROCUREMENT"},
-{name:"Sales & POS",icon:"▣",group:"SELLING"},{name:"Customers",icon:"♙",group:"SELLING"},{name:"Staff",icon:"♚",group:"ADMINISTRATION"},{name:"Reports",icon:"▥",group:"ADMINISTRATION"}];
+{name:"Sales & POS",icon:"▣",group:"SELLING"},{name:"Customers",icon:"♙",group:"SELLING"},{name:"Staff",icon:"♚",group:"ADMINISTRATION"},{name:"Reports",icon:"▥",group:"ADMINISTRATION"},{name:"Marketplace",icon:"⇄",group:"CHANNELS"}];
 const id=()=>globalThis.crypto?.randomUUID?.()??`${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const today=()=>new Date().toISOString().slice(0,10);
 const money=(n:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(n||0);
@@ -68,7 +70,7 @@ export default function OperationsPage(){
   e.preventDefault();
   const modelId=id();
   const lines=(values.variantRows||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-  const variants=lines.length?lines.map((line,index)=>{
+  const variants=lines.length?lines.map(line=>{
     const [sku,size,color,cost,mrp,price,stock,reorder]=line.split("|").map(x=>x.trim());
     return {sku,size,color,cost,mrp,price,stock,reorder};
   }):[{sku:values.sku,size:values.size,color:values.color,cost:values.cost,mrp:values.mrp,price:values.price,stock:values.stock,reorder:values.reorder}];
@@ -76,10 +78,13 @@ export default function OperationsPage(){
   if(variants.some(v=>!v.sku||!v.size||!v.color||!v.mrp||!v.price)){setNotice("Each variant row needs SKU, size, colour, MRP and selling price.");return;}
   const skus=variants.map(v=>v.sku.toLowerCase());
   if(new Set(skus).size!==skus.length||store.products.some(x=>skus.includes(x.sku.toLowerCase()))){setNotice("A variant SKU is duplicated. Every size/colour combination must have a unique SKU.");return;}
+  for(const key of ["marketplaceAttributes","amazonAttributes"]){if(values[key]?.trim()){try{const parsed=JSON.parse(values[key]);if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))throw new Error();}catch{setNotice(key==="marketplaceAttributes"?"Flipkart category attributes must be valid JSON.":"Amazon category attributes must be valid JSON.");return;}}}
   const shared={
     modelId,name:values.name.trim(),brand:values.brand.trim(),audience:values.audience||"Unisex",type:values.type||"Other",
     category:values.category.trim(),modelNumber:values.modelNumber||"",description:values.description||"",material:values.material||"",
     closureType:values.closureType||"",pattern:values.pattern||"",soleMaterial:values.soleMaterial||"",heelHeight:values.heelHeight||"",
+    occasion:values.occasion||"",idealFor:values.idealFor||"",toeShape:values.toeShape||"",heelType:values.heelType||"",ankleHeight:values.ankleHeight||"",
+    warranty:values.warranty||"",salesPackage:values.salesPackage||"",genericName:values.genericName||"",
     hsnCode:values.hsnCode||"",gstRate:number(values.gstRate),taxCode:values.taxCode||"",countryOfOrigin:values.countryOfOrigin||"India",
     manufacturerName:values.manufacturerName||"",manufacturerAddress:values.manufacturerAddress||"",packerName:values.packerName||"",
     packerAddress:values.packerAddress||"",importerName:values.importerName||"",importerAddress:values.importerAddress||"",
@@ -87,11 +92,11 @@ export default function OperationsPage(){
     packageWidth:values.packageWidth||"",packageHeight:values.packageHeight||"",fulfilmentProfile:values.fulfilmentProfile||"",
     dispatchSla:values.dispatchSla||"",shippingProvider:values.shippingProvider||"",procurementType:values.procurementType||"",
     shippingFee:values.shippingFee||"",flipkartFsn:values.flipkartFsn||"",flipkartListingId:values.flipkartListingId||"",
-    amazonAsin:values.amazonAsin||"",imageUrl:values.imageUrl||"",additionalImageUrls:values.additionalImageUrls||"",marketplaceAttributes:values.marketplaceAttributes||"",amazonAttributes:values.amazonAttributes||""
+    amazonAsin:values.amazonAsin||"",imageUrl:values.imageUrl||"",additionalImageUrls:values.additionalImageUrls||"",
+    marketplaceAttributes:values.marketplaceAttributes||"",amazonAttributes:values.amazonAttributes||""
   };
   const created:Product[]=variants.map(v=>({...shared,id:id(),sku:v.sku,size:v.size,color:v.color,mrp:number(v.mrp),price:number(v.price),cost:number(v.cost),stock:number(v.stock),reorder:number(v.reorder)}));
-  const duplicate=created.find(p=>p.stock<0||p.cost<0||p.mrp<0||p.price<0||p.reorder<0);
-  if(duplicate){setNotice("Variant quantities and prices cannot be negative.");return;}
+  if(created.some(p=>p.stock<0||p.cost<0||p.mrp<0||p.price<0||p.reorder<0)){setNotice("Variant quantities and prices cannot be negative.");return;}
   setStore(s=>({...s,products:[...created,...s.products],movements:[...created.filter(p=>p.stock>0).map(p=>addMovement(p,p.stock,"Opening stock","Product setup")),...s.movements]}));
   notify(created.length===1?"Product and SKU created.":"Product model and "+created.length+" size/colour SKUs created.");
 };
@@ -128,7 +133,7 @@ export default function OperationsPage(){
   <Field label="Sales package contents" name="salesPackage" value={values.salesPackage||""} onChange={update}/>
   <Field label="Generic product name" name="genericName" value={values.genericName||""} onChange={update}/>
   <div className="form-section-title">02 · Size and colour variants</div>
-  <div className="form-help">Enter one sellable SKU per line, using: SKU | Size | Colour | Cost | MRP | Selling price | Opening stock | Reorder level. This creates separate stock-tracked variants under the same model.</div>
+  <div className="form-help">Enter one sellable SKU per line, using: SKU | Size | Colour | Cost | MRP | Selling price | Opening stock | Reorder level. Each line creates a stock-tracked variant under this product model.</div>
   <label className="field field-wide"><span>Variant rows (one per size / colour)</span><textarea name="variantRows" rows={5} value={values.variantRows||""} placeholder={"VJS-HEEL-07-BLK | 7 | Black | 180 | 420 | 420 | 5 | 2\nVJS-HEEL-08-BLK | 8 | Black | 180 | 420 | 420 | 4 | 2"} onChange={e=>update("variantRows",e.target.value)}/></label>
   <Field label="SKU (single-variant shortcut)" name="sku" value={values.sku||""} onChange={update} placeholder="Used if variant rows are empty"/>
   <Field label="Size (single-variant shortcut)" name="size" value={values.size||""} onChange={update}/>
@@ -176,7 +181,7 @@ export default function OperationsPage(){
  const headerAction=(label:string,fn:()=>void)=><button className="button primary" onClick={fn}>＋ {label}</button>;
  const renderContent=()=>{
  if(tab==="Dashboard")return <><div className="metric-grid"><Metric label="Today's sales" value={money(salesValue)} note={`${salesToday.length} transactions today`} icon="↗"/><Metric label="Gross profit (recorded)" value={money(grossProfit)} note="Sales less current product cost basis" icon="◈"/><Metric label="Units in stock" value={String(stockUnits)} note={`${store.products.length} product SKUs`} icon="▤"/><Metric label="Low-stock SKUs" value={String(lowStock.length)} note="At or below reorder threshold" icon="!" /></div><div className="two-col"><section className="panel"><PanelTitle title="Recent sales" description="Latest completed POS transactions" action={<button className="text-button" onClick={()=>setPage("Sales & POS")}>Open POS →</button>}/>{store.sales.length?<DataTable headers={["Receipt","Product","Qty","Total"]}>{store.sales.slice(0,6).map(s=><tr key={s.id}><td>{s.id.slice(0,8).toUpperCase()}</td><td>{s.product}</td><td>{s.quantity}</td><td>{money(s.total)}</td></tr>)}</DataTable>:<Empty title="No sales recorded yet" detail="Complete a POS sale to see it here."/>}</section><section className="panel"><PanelTitle title="Stock alerts" description="Products requiring attention"/>{lowStock.length?<DataTable headers={["SKU / Product","On hand"]}>{lowStock.slice(0,6).map(p=><tr key={p.id}><td><strong>{p.name}</strong><small>{p.sku}</small></td><td><span className="pill warning">{p.stock} left</span></td></tr>)}</DataTable>:<Empty title="No low-stock alerts" detail="Add products and set reorder levels to monitor stock."/>}</section></div><section className="panel"><PanelTitle title="Getting started" description="A suggested setup sequence"/><div className="steps"><span>01 · Add product SKUs</span><span>02 · Add suppliers</span><span>03 · Record purchases</span><span>04 · Start billing at POS</span></div></section></>;
- if(tab==="Products")return <section className="panel"><PanelTitle title="Product catalogue" description="Product models with stock-tracked size/colour SKUs and marketplace listing data." action={headerAction("Add product model",()=>startForm())}/>{searchBox}{showForm&&renderForm()}{store.products.length?<DataTable headers={["SKU","Product / model","Brand","Category","Size / colour","MRP","Selling","Stock","Flipkart readiness"]}>{filteredProducts.map(p=><tr key={p.id}><td className="mono">{p.sku}</td><td><strong>{p.name}</strong><small>{p.modelNumber||p.type}</small></td><td>{p.brand}</td><td>{p.category||"—"}</td><td>{p.size} / {p.color}</td><td>{money(p.mrp)}</td><td>{money(p.price)}</td><td><span className={p.stock<=p.reorder?"pill warning":"pill"}>{p.stock}</span></td><td><span className={p.hsnCode&&p.taxCode&&p.countryOfOrigin&&p.manufacturerName&&p.manufacturerAddress&&p.packerName&&p.packerAddress&&p.packageWeight&&p.packageLength&&p.packageWidth&&p.packageHeight&&p.flipkartFsn?"pill success":"pill warning"}>{p.hsnCode&&p.taxCode&&p.countryOfOrigin&&p.manufacturerName&&p.manufacturerAddress&&p.packerName&&p.packerAddress&&p.packageWeight&&p.packageLength&&p.packageWidth&&p.packageHeight&&p.flipkartFsn?"Details complete":"Details pending"}</span></td></tr>)}</DataTable>:<Empty title="No products yet" detail="Add a product model and one or more size/colour SKU variants to start managing stock."/>}</section>;
+ if(tab==="Products")return <section className="panel"><PanelTitle title="Product catalogue" description="Product models with stock-tracked size/colour SKUs and marketplace data." action={headerAction("Add product model",()=>startForm())}/>{searchBox}{showForm&&renderForm()}{store.products.length?<DataTable headers={["SKU","Product / model","Brand","Category","Size / colour","MRP","Selling","Stock","Flipkart data"]}>{filteredProducts.map(p=><tr key={p.id}><td className="mono">{p.sku}</td><td><strong>{p.name}</strong><small>{p.modelNumber||p.type}</small></td><td>{p.brand}</td><td>{p.category||"—"}</td><td>{p.size} / {p.color}</td><td>{money(p.mrp)}</td><td>{money(p.price)}</td><td><span className={p.stock<=p.reorder?"pill warning":"pill"}>{p.stock}</span></td><td><span className={p.hsnCode&&p.taxCode&&p.countryOfOrigin&&p.manufacturerName&&p.manufacturerAddress&&p.packerName&&p.packerAddress&&p.packageWeight&&p.packageLength&&p.packageWidth&&p.packageHeight?"pill success":"pill warning"}>{p.hsnCode&&p.taxCode&&p.countryOfOrigin&&p.manufacturerName&&p.manufacturerAddress&&p.packerName&&p.packerAddress&&p.packageWeight&&p.packageLength&&p.packageWidth&&p.packageHeight?"Common details complete":"Details pending"}</span></td></tr>)}</DataTable>:<Empty title="No products yet" detail="Add a product model and one or more size/colour SKU variants to start managing stock."/>}</section>;
  if(tab==="Suppliers")return <section className="panel"><PanelTitle title="Suppliers" description="Supplier contacts, GSTIN and opening balances" action={headerAction("Add supplier",()=>startForm())}/>{showForm&&renderForm()}{store.suppliers.length?<DataTable headers={["Supplier","Contact","Phone","GSTIN","Balance"]}>{store.suppliers.map(s=><tr key={s.id}><td><strong>{s.name}</strong><small>{s.email}</small></td><td>{s.contact||"—"}</td><td>{s.phone||"—"}</td><td className="mono">{s.gstin||"—"}</td><td>{money(s.balance)}</td></tr>)}</DataTable>:<Empty title="No suppliers added" detail="Create supplier records before recording purchase bills."/>}</section>;
  if(tab==="Purchases")return <section className="panel"><PanelTitle title="Purchases" description="Purchase orders, bills and goods receipt" action={headerAction("Record purchase",()=>startForm({status:"Received",date:today(),quantity:"1"}))}/>{showForm&&renderForm()}{store.purchases.length?<DataTable headers={["Reference","Date","Supplier","Product","Ordered","Received","Unit cost","Total","Status"]}>{store.purchases.map(p=><tr key={p.id}><td className="mono">{p.id.slice(0,8).toUpperCase()}</td><td>{p.date}</td><td>{p.supplier}</td><td>{p.product}</td><td>{p.quantity}</td><td>{p.receivedQuantity}</td><td>{money(p.unitCost)}</td><td>{money(p.total)}</td><td><span className="pill">{p.status}</span></td></tr>)}</DataTable>:<Empty title="No purchases recorded" detail="Record a purchase. Stock is added only when the receipt status is Received."/>}</section>;
  if(tab==="Inventory")return <><section className="panel"><PanelTitle title="Inventory" description="Live local stock by SKU, plus an auditable movement history" action={headerAction("Adjust stock",()=>startForm())}/>{showForm&&renderForm()}{store.products.length?<DataTable headers={["SKU","Product","Size","Colour","On hand","Reorder at","Status"]}>{store.products.map(p=><tr key={p.id}><td className="mono">{p.sku}</td><td>{p.name}</td><td>{p.size}</td><td>{p.color}</td><td><strong>{p.stock}</strong></td><td>{p.reorder}</td><td><span className={p.stock<=p.reorder?"pill warning":"pill success"}>{p.stock<=p.reorder?"Reorder":"Healthy"}</span></td></tr>)}</DataTable>:<Empty title="Inventory is empty" detail="Add products with opening stock or record a purchase receipt."/>}</section><section className="panel"><PanelTitle title="Stock movement ledger" description="Receipts, sales and manual adjustments"/>{store.movements.length?<DataTable headers={["Date","Product","Movement","Reason","Source"]}>{store.movements.map(m=><tr key={m.id}><td>{new Date(m.date).toLocaleString("en-IN")}</td><td>{m.product}</td><td className={m.quantity<0?"negative":"positive"}>{m.quantity>0?"+":""}{m.quantity}</td><td>{m.reason}</td><td>{m.source}</td></tr>)}</DataTable>:<Empty title="No stock movements" detail="Every recorded stock change will be listed here."/>}</section></>;

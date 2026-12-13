@@ -4,7 +4,9 @@ A dedicated operations workspace for Vijayasri Footwear, separate from the exist
 
 ## Current build
 - Dashboard with calculated local demo metrics
-- Product/SKU catalogue
+- Product/SKU catalogue with multiple size/colour variant entry
+- Flipkart-ready product fields: footwear attributes, HSN/GST, manufacturer/packer/importer details, package dimensions, fulfilment, images and category attributes
+- Marketplace integration workspace and future Amazon attribute storage
 - Supplier directory
 - Purchase recording and goods-receipt stock updates
 - Inventory overview, adjustments and movement ledger
@@ -12,16 +14,6 @@ A dedicated operations workspace for Vijayasri Footwear, separate from the exist
 - Customer directory
 - Staff directory with role labels
 - CSV exports for products, sales, purchases and stock ledger
-
-## Marketplace-ready product entry
-
-The Products form supports shared product-model details and multiple sellable size/colour SKUs. Each variant row uses:
-
-`SKU | Size | Colour | Cost | MRP | Selling price | Opening stock | Reorder level`
-
-The product model captures footwear attributes, description, HSN/GST and Flipkart tax code, country of origin, manufacturer/packer/importer details, brand approval reference, package dimensions and weight, fulfilment/dispatch/shipping settings, Flipkart FSN/listing identifiers, image URLs, and flexible category-specific marketplace attributes. An Amazon attributes field is included for future channel expansion.
-
-These additions currently persist in the browser's local demo storage with the rest of this prototype. They are not yet connected to the dedicated Operations Supabase database or to live Flipkart/Amazon APIs. Saving a product does not publish or change a marketplace listing.
 
 ## Local run
 Requirements: Node.js 20.9+ and npm.
@@ -34,7 +26,7 @@ npm run dev
 Open http://localhost:3000. Data is saved in this browser's local storage for demonstration and local testing.
 
 ## Important limitations
-This is a local prototype, not production-ready accounting or multi-user inventory software. Data does not sync between devices or users. Authentication, enforced roles, database row-level security, server-side validation, atomic concurrent stock operations, tax invoice/PDF generation, refunds, supplier payment reconciliation and marketplace integrations require the dedicated operations Supabase project and further implementation. Do not enter real customer or financial data in this demo.
+This is a local prototype, not production-ready accounting or multi-user inventory software. The expanded product form and marketplace fields currently save in browser local storage only; the new Supabase migration prepares the database model but has not been applied to the paused Operations project, and the form is not yet wired to Supabase. Data does not sync between devices or users. Authentication, enforced roles, database row-level security, server-side validation, atomic concurrent stock operations, tax invoice/PDF generation, refunds, supplier payment reconciliation and marketplace integrations require the dedicated operations Supabase project and further implementation. Do not enter real customer or financial data in this demo.
 
 The existing public catalogue repository and its Supabase project must remain unchanged. Never commit credentials or secrets.
 
