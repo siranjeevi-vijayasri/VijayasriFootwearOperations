@@ -6,7 +6,7 @@ const templateHeaders = [
   "seller_sku","product_title","model_code","vertical","brand","audience","footwear_type",
   "generic_name","material","closure_type","pattern","sole_material","heel_height","occasion",
   "ideal_for","toe_shape","heel_type","ankle_height","warranty","sales_package",
-  "category_attributes_json","barcode","flipkart_product_id_fsn","flipkart_listing_id",
+  "category_attributes_json","flipkart_product_id_fsn","flipkart_listing_id",
   "mrp","selling_price","currency","hsn","gst_rate","flipkart_tax_code",
   "seller_location_id","location_status","inventory","fulfillment_profile","dispatch_sla_days",
   "shipping_provider","procurement_type","shipping_fee_local","shipping_fee_zonal","shipping_fee_national",
