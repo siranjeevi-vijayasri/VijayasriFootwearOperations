@@ -11,7 +11,7 @@ The adapter source supports:
 - Retrieve up to 10 seller SKUs and search seller listings.
 - Organization-scoped sync audit records and per-variant listing status.
 
-The Edge Function source has been aligned to the current Operations schema (`org_memberships`, `role_permissions`, `marketplace_product_details`, `marketplace_variant_details`, and organization-scoped `marketplace_sync_jobs`). Deploy the updated function before attempting a connection test. It is not considered live until the required secrets and Seller API access are configured.
+The Edge Function has been deployed to the dedicated Operations project with JWT verification enabled and is aligned to the current Operations schema (`org_memberships`, `role_permissions`, `marketplace_product_details`, `marketplace_variant_details`, and organization-scoped `marketplace_sync_jobs`). It is not connected to Flipkart yet: the required secrets, Seller API access and seller location ID must be configured before a connection test.
 
 ## Catalogue product vs seller listing
 
