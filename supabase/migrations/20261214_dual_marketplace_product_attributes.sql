@@ -152,3 +152,118 @@ comment on table public.marketplace_variant_details is
   'Marketplace SKU, ASIN/FSN mapping, variation and offer state per sellable product variant.';
 comment on column public.marketplace_product_details.product_type_schema is
   'Versioned Amazon Product Type Definitions JSON schema; use it to drive required/conditional fields rather than assuming a fixed universal field list.';
+
+
+-- Atomic product + channel metadata creation. The existing product RPC owns
+-- brand/category/variant/initial-stock creation; this wrapper adds both
+-- marketplace records in the same transaction so a partial save is rolled back.
+create or replace function public.create_product_with_marketplace_details(
+  p_org_id uuid,
+  p_product jsonb,
+  p_variants jsonb,
+  p_marketplace_details jsonb
+) returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $function$
+declare
+  v_product_id uuid;
+  v_channel jsonb;
+  v_variant jsonb;
+  v_marketplace text;
+  v_variant_id uuid;
+begin
+  if auth.uid() is null or not public.has_org_permission(p_org_id, 'catalog.write') then
+    raise exception 'Not authorised to create marketplace products' using errcode = '42501';
+  end if;
+  if jsonb_typeof(coalesce(p_marketplace_details, '[]'::jsonb)) <> 'array' then
+    raise exception 'Marketplace details must be an array';
+  end if;
+
+  v_product_id := public.create_product_with_variants(p_org_id, p_product, p_variants);
+
+  for v_channel in select value from jsonb_array_elements(coalesce(p_marketplace_details, '[]'::jsonb))
+  loop
+    v_marketplace := v_channel->>'marketplace';
+    if v_marketplace not in ('flipkart','amazon') then
+      raise exception 'Unsupported marketplace: %', v_marketplace;
+    end if;
+
+    insert into public.marketplace_product_details (
+      org_id, product_id, marketplace, product_type, product_type_version,
+      product_type_schema, schema_checksum, external_product_id,
+      external_product_id_type, asin, item_type_keyword, browse_node_id,
+      manufacturer_part_number, model_name, target_gender, age_range_description,
+      size_system, size_class, variation_theme, parent_seller_sku, bullet_points,
+      search_terms, generic_name, country_of_origin, manufacturer_name,
+      manufacturer_address, packer_name, packer_address, importer_name,
+      importer_address, brand_authorization_reference, tax_code,
+      package_weight_kg, package_length_cm, package_width_cm, package_height_cm,
+      fulfillment_channel, fulfillment_profile, dispatch_sla_days,
+      shipping_provider, procurement_type, shipping_fee, category_attributes,
+      image_urls, readiness_status
+    ) values (
+      p_org_id, v_product_id, v_marketplace,
+      nullif(v_channel->>'product_type',''), nullif(v_channel->>'product_type_version',''),
+      coalesce(v_channel->'product_type_schema','{}'::jsonb), nullif(v_channel->>'schema_checksum',''),
+      nullif(v_channel->>'external_product_id',''), nullif(v_channel->>'external_product_id_type',''),
+      nullif(v_channel->>'asin',''), nullif(v_channel->>'item_type_keyword',''),
+      nullif(v_channel->>'browse_node_id',''), nullif(v_channel->>'manufacturer_part_number',''),
+      nullif(v_channel->>'model_name',''), nullif(v_channel->>'target_gender',''),
+      nullif(v_channel->>'age_range_description',''), nullif(v_channel->>'size_system',''),
+      nullif(v_channel->>'size_class',''), nullif(v_channel->>'variation_theme',''),
+      nullif(v_channel->>'parent_seller_sku',''),
+      case when jsonb_typeof(v_channel->'bullet_points')='array' then v_channel->'bullet_points' else '[]'::jsonb end,
+      nullif(v_channel->>'search_terms',''), nullif(v_channel->>'generic_name',''),
+      nullif(v_channel->>'country_of_origin',''), nullif(v_channel->>'manufacturer_name',''),
+      nullif(v_channel->>'manufacturer_address',''), nullif(v_channel->>'packer_name',''),
+      nullif(v_channel->>'packer_address',''), nullif(v_channel->>'importer_name',''),
+      nullif(v_channel->>'importer_address',''), nullif(v_channel->>'brand_authorization_reference',''),
+      nullif(v_channel->>'tax_code',''), nullif(v_channel->>'package_weight_kg','')::numeric,
+      nullif(v_channel->>'package_length_cm','')::numeric,
+      nullif(v_channel->>'package_width_cm','')::numeric,
+      nullif(v_channel->>'package_height_cm','')::numeric,
+      nullif(v_channel->>'fulfillment_channel',''), nullif(v_channel->>'fulfillment_profile',''),
+      nullif(v_channel->>'dispatch_sla_days','')::integer,
+      nullif(v_channel->>'shipping_provider',''), nullif(v_channel->>'procurement_type',''),
+      nullif(v_channel->>'shipping_fee','')::numeric,
+      case when jsonb_typeof(v_channel->'category_attributes')='object' then v_channel->'category_attributes' else '{}'::jsonb end,
+      case when jsonb_typeof(v_channel->'image_urls')='array' then v_channel->'image_urls' else '[]'::jsonb end,
+      'incomplete'
+    );
+
+    for v_variant in select value from jsonb_array_elements(coalesce(v_channel->'variants','[]'::jsonb))
+    loop
+      select id into v_variant_id from public.product_variants
+      where org_id=p_org_id and product_id=v_product_id and sku=nullif(v_variant->>'seller_sku','');
+      if v_variant_id is null then
+        raise exception 'Marketplace SKU % does not match a newly created product variant', v_variant->>'seller_sku';
+      end if;
+      insert into public.marketplace_variant_details (
+        org_id, product_id, variant_id, marketplace, seller_sku, asin,
+        external_product_id, external_product_id_type, parent_seller_sku,
+        variation_theme, color_name, size_label, size_map, offer_price,
+        list_price, fulfillment_channel, listing_status
+      ) values (
+        p_org_id, v_product_id, v_variant_id, v_marketplace,
+        v_variant->>'seller_sku', nullif(v_variant->>'asin',''),
+        nullif(v_variant->>'external_product_id',''),
+        nullif(v_variant->>'external_product_id_type',''),
+        nullif(v_variant->>'parent_seller_sku',''),
+        nullif(v_variant->>'variation_theme',''),
+        nullif(v_variant->>'color_name',''), nullif(v_variant->>'size_label',''),
+        nullif(v_variant->>'size_map',''), nullif(v_variant->>'offer_price','')::numeric,
+        nullif(v_variant->>'list_price','')::numeric,
+        nullif(v_variant->>'fulfillment_channel',''), 'unmapped'
+      );
+      v_variant_id := null;
+    end loop;
+  end loop;
+
+  return v_product_id;
+end;
+$function$;
+
+revoke all on function public.create_product_with_marketplace_details(uuid,jsonb,jsonb,jsonb) from public;
+grant execute on function public.create_product_with_marketplace_details(uuid,jsonb,jsonb,jsonb) to authenticated;
