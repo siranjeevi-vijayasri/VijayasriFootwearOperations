@@ -1,102 +1,140 @@
 # Flipkart Seller API integration
 
-## Scope
+## Current release scope
 
-This adapter is for Vijayasri Footwear's own Flipkart seller account using a Seller Self Access Application. It is not a third-party aggregator integration.
+This release prepares the Vijayasri Footwear Operations product catalogue and server-side adapter for Flipkart Seller API v3 only. Amazon is deferred; no Amazon fields are exposed in the product-entry screen and no Amazon API calls are made.
 
-The adapter supports:
-- Seller API authentication test using the client-credentials flow.
-- Create a seller listing against an existing Flipkart Product ID (FSN).
-- Update listing attributes for an existing seller SKU.
-- Update price and location-level inventory.
+The adapter source supports:
+- Seller Self Access Application authentication test.
+- Create a seller listing against an existing Flipkart catalogue FSN.
+- Update listing attributes, selling price and location-level inventory.
 - Retrieve up to 10 seller SKUs and search seller listings.
-- Audit each request in `marketplace_sync_jobs`.
+- Organization-scoped sync audit records and per-variant listing status.
 
-## Important catalogue distinction
+The Edge Function has been deployed to the dedicated Operations project with JWT verification enabled and is aligned to the current Operations schema (`org_memberships`, `role_permissions`, `marketplace_product_details`, `marketplace_variant_details`, and organization-scoped `marketplace_sync_jobs`). It is not connected to Flipkart yet: the required secrets, Seller API access and seller location ID must be configured before a connection test.
 
-Flipkart's `POST /listings/v3` creates a seller listing/offer for an existing `product_id` in Flipkart Marketplace. The required product ID is a 13–16 character Flipkart catalogue identifier (FSN). It does not create a new Flipkart catalogue product/FSN. If a footwear model does not yet exist in Flipkart's catalogue, create or request the catalogue product through Seller Hub's supported catalogue workflow first, then use the returned FSN here.
+## Catalogue product vs seller listing
 
-Listing create/update/price/inventory calls support a maximum batch size of 10 SKUs. Listing search supports pagination and batches up to 500.
+Flipkart distinguishes a catalogue product (identified by FSN / `product_id`) from the seller's listing/offer (identified by your seller SKU and listing ID).
 
-## Required Supabase setup
+- If the footwear model already exists in Flipkart's catalogue, search for it in Seller Hub and map the correct FSN to each matching size/colour SKU in Operations.
+- If it does not exist in Flipkart's catalogue, first create/request the catalogue product through Seller Hub's catalogue workflow and obtain its FSN. The Seller API `POST /listings/v3` does not create a new catalogue product or FSN.
+- Once the FSN is available, the Seller API creates the seller offer against it.
 
-1. Resume the dedicated `VijayasriOperations` Supabase project. Do not use the public `VijayasriFootwear` catalogue project for Operations data.
-2. Apply the four base migrations in `docs/PRODUCTION_READINESS.md` in order.
-3. Apply `supabase/migrations/20261210_flipkart_marketplace.sql`.
-4. Apply `supabase/migrations/20261213_marketplace_product_attributes.sql`.
-5. Deploy the Edge Function `flipkart-marketplace` with JWT verification enabled.
-6. Set Edge Function secrets:
-   - `FLIPKART_APP_ID`
-   - `FLIPKART_APP_SECRET`
-   - `OPS_ALLOWED_ORIGIN` (the actual Operations app origin)
-7. Ensure the signed-in user has an active row in `public.staff_profiles` with role `owner`, `admin` or `manager`.
+Flipkart's listing create/update operations accept up to 10 seller SKUs per request. Always inspect per-SKU result statuses and attribute errors.
 
-## Product-entry fields
+## Flipkart listing fields captured by Operations
 
-The Operations product form groups shared model data and one or more sellable SKU variants. Variant rows carry seller SKU, size, colour, barcode, HSN/GST, MRP, selling price, cost and stock. Channel-specific product details are stored separately for Flipkart and Amazon, including vertical, category-specific attributes, generic name, manufacturer/packer/importer identity and address, country of origin, brand approval reference, tax code, package weight/dimensions, fulfilment profile, dispatch SLA, shipping provider, procurement type, shipping fee and image URLs.
+### Product and variant
+- Product/model name, model/style number, brand, category/vertical, audience and footwear type.
+- Footwear descriptors such as material, closure, pattern, sole material, heel, occasion, ideal use, toe shape, warranty and sales-package contents.
+- One unique seller SKU per size/colour variant, with size, colour, cost, MRP, selling price, opening stock and reorder level.
+- Optional FSN and existing Flipkart listing ID per variant. A product-level default FSN may be used when every variant maps to the same catalogue FSN. The product catalogue also allows these mappings and brand approval status/request IDs to be updated after the product is saved.
+- Category-specific attributes as JSON copied from the exact Seller Hub category/vertical template.
 
-Footwear attributes include audience, footwear type, material, closure, pattern, sole material, heel/ankle/heel details, occasion, ideal use, toe shape, warranty and sales-package contents. The category attributes JSON field is intentionally extensible: populate the exact category-specific keys and accepted values from the Seller Hub template for the selected Flipkart vertical. A generic form cannot guarantee every category-specific mandatory attribute in advance.
+### Tax and legal-metrology/address label
+- HSN code and exact Flipkart tax code from Seller Hub. Do not guess the tax code from the GST percentage; the tax code is a marketplace value.
+- Country of origin as ISO-2 code (for example `IN`).
+- Manufacturer name and full address.
+- Packer name and full address.
+- Importer name/address where applicable.
+- Brand proof type, reference, approval status and Seller Hub approval request ID.
 
-Saving a product is separate from marketplace publishing. Keep the listing inactive until its FSN, seller location, tax mapping, brand approval (where required) and category validations have been confirmed.
+### Package and fulfilment
+- Package name/identifier, description, fragile flag, package weight and dimensions.
+- Fulfilment profile: `NON_FBF`, `FBF_LITE`, `FBF`, `FBF_AND_FBF_LITE`, or `FBF_AND_NON_FBF`.
+- Dispatch SLA in days.
+- Shipping provider: `FLIPKART`, `SELLER`, or `FLIPKART_SELLER`.
+- Procurement type: `REGULAR`, `EXPRESS`, `INTERNATIONAL`, `MADE_TO_ORDER`, or `DOMESTIC`.
+- Local, zonal and national shipping fees where applicable.
+- Seller location ID obtained through the Flipkart Onboarding API, location status and available inventory.
 
-The function uses Supabase's built-in `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` environment variables. Do not expose these secrets to the browser or commit them to Git.
+Product images are retained as image URLs in Operations for catalogue preparation. The listing API payload itself does not replace the separate Seller Hub catalogue creation/image workflow.
 
-## Request contract
+## Brand approval gate
 
-POST to `/functions/v1/flipkart-marketplace` with the signed-in user's Supabase JWT in the Authorization header.
+- Walkaroo and Bata require brand authorisation (LOA) for this business workflow. Their product records may be saved in Operations while approval is pending, but the Edge Function blocks create/update listing actions until the stored approval status is `approved`.
+- Other brands use a valid purchase invoice as supporting proof; their approval status is recorded as `not_required`.
+- Record the Seller Hub request ID and the LOA/invoice reference. Change Walkaroo/Bata status to `approved` only after checking the actual Seller Hub approval result.
+- The Edge Function verifies approval status in the Operations database; a client-supplied listing payload cannot override that status.
 
-Connection test:
-```json
-{ "action": "connection_test" }
-```
+## Database
 
-Create listing (the request value is the Flipkart API's SKU-keyed payload):
+The dedicated `VijayasriOperations` Supabase project is active. The additive migration `20261214_flipkart_seller_listing_fields.sql` has been applied. It adds Flipkart location, package, shipping fee and brand approval fields, per-variant listing ID mapping, and the `create_product_with_flipkart_details` RPC. The `persist_footwear_attributes` migration also stores footwear descriptors (material, closure, pattern, sole, heel, occasion, use, toe shape, warranty and sales-package data) in the product attributes JSON. The follow-up migration `20261215_defer_amazon_channel_writes.sql` has also been applied: authenticated channel writes and sync-job creation are restricted to `flipkart`, and the generic dual-channel creation RPC is no longer executable by authenticated users.
+
+The earlier `20261214_dual_marketplace_product_attributes.sql` migration created reusable channel metadata tables. This release only writes the `flipkart` channel. Amazon-specific metadata columns remain dormant and are not writable by authenticated Operations users in this release. No Amazon API integration or product migration is part of this release.
+
+The RPC creates the shared product and size/colour variants, then records Flipkart metadata and per-variant FSN/listing mappings in one transaction. It does not migrate or delete existing catalogue records. The separate customer-facing `VijayasriFootwear` Supabase project is unchanged.
+
+## Edge Function deployment and secrets
+
+Deploy `supabase/functions/flipkart-marketplace` to the dedicated Operations project with JWT verification enabled.
+
+Set these Supabase Edge Function secrets:
+- `FLIPKART_APP_ID`
+- `FLIPKART_APP_SECRET`
+- `OPS_ALLOWED_ORIGIN` (the actual Operations application origin)
+
+Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` to the Edge Function. Never expose the service-role key or Flipkart credentials to browser code, Netlify public variables or Git.
+
+The function checks the caller's active `org_memberships` row and `catalog.write` permission. It records each request in the organization-scoped `marketplace_sync_jobs` table and updates `marketplace_variant_details` after per-SKU results.
+
+## Create-listing payload shape
+
+The Edge Function accepts an `orgId` plus a SKU-keyed `listings` map. The actual Flipkart request body follows this general shape:
+
 ```json
 {
-  "action": "create_listing",
-  "listings": {
-    "VJS-EXAMPLE-7": {
-      "product_id": "13_TO_16_CHAR_FS​​N",
-      "price": { "mrp": 999, "selling_price": 799, "currency": "INR" },
-      "tax": { "hsn": "640299", "tax_code": "GST_Footwear" },
-      "listing_status": "INACTIVE",
-      "fulfillment_profile": "NON_FBF",
-      "fulfillment": {
-        "dispatch_sla": 2,
-        "shipping_provider": "SELLER",
-        "procurement_type": "REGULAR"
-      },
-      "locations": [{ "id": "YOUR_LOCATION_ID", "status": "ENABLED", "inventory": 0 }],
-      "address_label": {
-        "manufacturer_details": ["Manufacturer name and address"],
-        "packer_details": ["Packer name and address"],
-        "countries_of_origin": ["IN"]
-      }
+  "VJS-EXAMPLE-7": {
+    "product_id": "ABC1234567890",
+    "price": { "mrp": 999, "selling_price": 799, "currency": "INR" },
+    "tax": { "hsn": "640299", "tax_code": "COPY_EXACT_CODE_FROM_SELLER_HUB" },
+    "listing_status": "INACTIVE",
+    "fulfillment_profile": "NON_FBF",
+    "fulfillment": {
+      "dispatch_sla": 2,
+      "shipping_provider": "SELLER",
+      "procurement_type": "REGULAR"
+    },
+    "packages": [{
+      "name": "DEFAULT",
+      "dimensions": { "length": 30, "breadth": 20, "height": 12 },
+      "weight": 0.8
+    }],
+    "locations": [{
+      "id": "YOUR_ONBOARDING_LOCATION_ID",
+      "status": "ENABLED",
+      "inventory": 0
+    }],
+    "address_label": {
+      "manufacturer_details": ["Manufacturer name and full address"],
+      "packer_details": ["Packer name and full address"],
+      "countries_of_origin": ["IN"]
     }
   }
 }
 ```
 
-Use the exact tax code, HSN, fulfilment profile, shipping provider, procurement type, package details and location returned/accepted for your Flipkart seller account. Do not use the illustrative payload to publish a real listing without checking category-specific requirements.
-
-Other actions use the same `listings` map for `update_listing`, `update_price` and `update_inventory`; `get_listings` uses `skuIds: ["SELLER-SKU"]`; `search_listings` uses `search: { "filters": {}, "page_id": null }`.
+The example values are illustrative only. Use the exact tax code, FSN, fulfilment values, package information, legal-metrology details and location accepted for the Vijayasri seller account. Create the first listing as `INACTIVE` and inspect the per-SKU response before considering activation.
 
 ## Stock safety
 
-Before enabling automatic inventory sync, implement and test a shared available-stock calculation that deducts reservations for POS orders and marketplace orders. Do not send raw on-hand stock to Flipkart when the same stock is available to the physical shop or another marketplace. Start with manual, owner-approved sync for one SKU, then test multi-channel reservation and failure/retry handling.
+Do not push raw on-hand stock to Flipkart while the same inventory is available to the physical store or other sales channels. Before enabling automatic stock sync, implement available-stock calculation that deducts POS reservations, marketplace orders and damaged stock. Start with manual owner-approved updates for a single SKU.
 
-## Validation sequence
+## Activation sequence
 
-1. Deploy the migration and function to the dedicated Operations project.
-2. Run `connection_test` and confirm the audit row is successful.
-3. Read one existing seller SKU.
-4. Update the price for one existing SKU.
-5. Update inventory for one existing SKU using the correct location ID.
-6. Create one seller listing in `INACTIVE` state against a verified FSN.
-7. Review per-SKU result statuses and errors before enabling bulk operations.
+1. Configure Self Access Application credentials and deploy the updated Edge Function.
+2. Confirm the connection test and its audit record.
+3. Retrieve the seller location ID using the Onboarding API.
+4. Confirm brand approval for Walkaroo/Bata before listing those brands.
+5. Match the correct FSN to each seller SKU and complete HSN/tax, address-label, fulfilment and package data.
+6. Read an existing seller SKU, then test a price and inventory update.
+7. Create one inactive listing for an approved brand and inspect per-SKU errors.
+8. Only after successful manual checks, consider larger batches.
 
-## Official references
+## Official Flipkart references
 
 - https://seller.flipkart.com/api-docs/FMSAPI.html
 - https://seller.flipkart.com/api-docs/listing-api-docs/LMAPIRef.html
 - https://seller.flipkart.com/api-docs/listing-api-docs/v3/CreateListingsAPI.html
+- https://flipkart.github.io/fk-api-platform-docs/docs/listing-management-intro
