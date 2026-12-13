@@ -15,7 +15,8 @@
     "react-dom": "^19.1.1",
     "@supabase/supabase-js": "^2.57.4",
     "@zxing/browser": "^0.1.5",
-    "react-barcode": "^1.6.1"
+    "react-barcode": "^1.6.1",
+    "exceljs": "^4.4.0"
   },
   "devDependencies": {
     "@types/node": "^22.18.6",
