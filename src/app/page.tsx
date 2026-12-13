@@ -12,7 +12,7 @@ type Product = {
  manufacturerName:string; manufacturerAddress:string; packerName:string; packerAddress:string; importerName:string; importerAddress:string;
  brandApprovalReference:string; packageWeight:string; packageLength:string; packageWidth:string; packageHeight:string;
  fulfilmentProfile:string; dispatchSla:string; shippingProvider:string; procurementType:string; shippingFee:string;
- flipkartFsn:string; flipkartListingId:string; amazonAsin:string; additionalImageUrls:string; marketplaceAttributes:string; amazonAttributes:string;
+ flipkartFsn:string; flipkartListingId:string; amazonAsin:string; amazonProductType:string; amazonItemTypeKeyword:string; amazonBrowseNode:string; amazonExternalProductId:string; amazonExternalProductIdType:string; amazonManufacturerPartNumber:string; amazonModelName:string; amazonTargetGender:string; amazonAgeRange:string; amazonSizeSystem:string; amazonSizeClass:string; amazonVariationTheme:string; amazonParentSku:string; amazonFulfilmentChannel:string; amazonConditionType:string; amazonBulletPoints:string; amazonSearchTerms:string; additionalImageUrls:string; marketplaceAttributes:string; amazonAttributes:string;
 };
 type Supplier = { id:string; name:string; contact:string; phone:string; email:string; gstin:string; balance:number };
 type Customer = { id:string; name:string; phone:string; email:string; notes:string };
@@ -92,7 +92,7 @@ export default function OperationsPage(){
     packageWidth:values.packageWidth||"",packageHeight:values.packageHeight||"",fulfilmentProfile:values.fulfilmentProfile||"",
     dispatchSla:values.dispatchSla||"",shippingProvider:values.shippingProvider||"",procurementType:values.procurementType||"",
     shippingFee:values.shippingFee||"",flipkartFsn:values.flipkartFsn||"",flipkartListingId:values.flipkartListingId||"",
-    amazonAsin:values.amazonAsin||"",imageUrl:values.imageUrl||"",additionalImageUrls:values.additionalImageUrls||"",
+    amazonAsin:values.amazonAsin||"",amazonProductType:values.amazonProductType||"",amazonItemTypeKeyword:values.amazonItemTypeKeyword||"",amazonBrowseNode:values.amazonBrowseNode||"",amazonExternalProductId:values.amazonExternalProductId||"",amazonExternalProductIdType:values.amazonExternalProductIdType||"",amazonManufacturerPartNumber:values.amazonManufacturerPartNumber||"",amazonModelName:values.amazonModelName||"",amazonTargetGender:values.amazonTargetGender||"",amazonAgeRange:values.amazonAgeRange||"",amazonSizeSystem:values.amazonSizeSystem||"India",amazonSizeClass:values.amazonSizeClass||"",amazonVariationTheme:values.amazonVariationTheme||"",amazonParentSku:values.amazonParentSku||"",amazonFulfilmentChannel:values.amazonFulfilmentChannel||"DEFAULT",amazonConditionType:values.amazonConditionType||"new_new",amazonBulletPoints:values.amazonBulletPoints||"",amazonSearchTerms:values.amazonSearchTerms||"",imageUrl:values.imageUrl||"",additionalImageUrls:values.additionalImageUrls||"",
     marketplaceAttributes:values.marketplaceAttributes||"",amazonAttributes:values.amazonAttributes||""
   };
   const created:Product[]=variants.map(v=>({...shared,id:id(),sku:v.sku,size:v.size,color:v.color,mrp:number(v.mrp),price:number(v.price),cost:number(v.cost),stock:number(v.stock),reorder:number(v.reorder)}));
@@ -163,12 +163,31 @@ export default function OperationsPage(){
   <div className="form-section-title">05 · Marketplace identifiers and media</div>
   <Field label="Flipkart FSN (existing catalogue match)" name="flipkartFsn" value={values.flipkartFsn||""} onChange={update}/>
   <Field label="Flipkart seller listing ID" name="flipkartListingId" value={values.flipkartListingId||""} onChange={update}/>
-  <Field label="Amazon ASIN (future)" name="amazonAsin" value={values.amazonAsin||""} onChange={update}/>
-  <Field label="Primary product image URL" name="imageUrl" value={values.imageUrl||""} onChange={update}/>
+  <Field label="Amazon ASIN (existing catalogue match)" name="amazonAsin" value={values.amazonAsin||""} onChange={update}/>
+  <div className="form-section-title">06 · Amazon listing attributes</div>
+  <div className="form-help">Amazon listing requirements vary by product type and India marketplace. Select the product type and retain the current Product Type Definitions schema/attributes from Seller Central or SP-API before submission. These fields are for mapping and readiness; they do not publish a listing.</div>
+  <Field label="Amazon product type" name="amazonProductType" value={values.amazonProductType||""} onChange={update} placeholder="Use the exact Amazon product type"/>
+  <Field label="Item type keyword" name="amazonItemTypeKeyword" value={values.amazonItemTypeKeyword||""} onChange={update}/>
+  <Field label="Browse node ID" name="amazonBrowseNode" value={values.amazonBrowseNode||""} onChange={update}/>
+  <Field label="External product ID (EAN / UPC / GTIN)" name="amazonExternalProductId" value={values.amazonExternalProductId||""} onChange={update}/>
+  <Choice label="External product ID type" name="amazonExternalProductIdType" value={values.amazonExternalProductIdType||"EAN"} options={["EAN","GTIN","UPC","GCID","Exemption"]} onChange={update}/>
+  <Field label="Manufacturer part number" name="amazonManufacturerPartNumber" value={values.amazonManufacturerPartNumber||""} onChange={update}/>
+  <Field label="Model name" name="amazonModelName" value={values.amazonModelName||values.name||""} onChange={update}/>
+  <Choice label="Target gender" name="amazonTargetGender" value={values.amazonTargetGender||"Unisex"} options={["Male","Female","Unisex"]} onChange={update}/>
+  <Field label="Age range description" name="amazonAgeRange" value={values.amazonAgeRange||""} onChange={update}/>
+  <Choice label="Size system" name="amazonSizeSystem" value={values.amazonSizeSystem||"India"} options={["India","UK","US","EU","Asia"]} onChange={update}/>
+  <Field label="Size class / size map" name="amazonSizeClass" value={values.amazonSizeClass||""} onChange={update}/>
+  <Field label="Variation theme" name="amazonVariationTheme" value={values.amazonVariationTheme||""} onChange={update} placeholder="Use an allowed theme from the product-type schema"/>
+  <Field label="Parent seller SKU (for child variants)" name="amazonParentSku" value={values.amazonParentSku||""} onChange={update}/>
+  <Choice label="Fulfilment channel" name="amazonFulfilmentChannel" value={values.amazonFulfilmentChannel||"DEFAULT"} options={["DEFAULT","AMAZON_IN","MFN"]} onChange={update}/>
+  <Choice label="Condition type" name="amazonConditionType" value={values.amazonConditionType||"new_new"} options={["new_new","used_like_new","used_very_good","used_good","used_acceptable"]} onChange={update}/>
+  <label className="field field-wide"><span>Bullet points (one per line)</span><textarea name="amazonBulletPoints" rows={4} value={values.amazonBulletPoints||""} onChange={e=>update("amazonBulletPoints",e.target.value)}/></label>
+  <label className="field field-wide"><span>Search terms / backend keywords</span><textarea name="amazonSearchTerms" rows={2} value={values.amazonSearchTerms||""} onChange={e=>update("amazonSearchTerms",e.target.value)}/></label>
+  <label className="field field-wide"><span>Amazon category attributes (JSON from Product Type Definitions)</span><textarea name="amazonAttributes" rows={6} value={values.amazonAttributes||""} placeholder={'{"item_name":[{"value":"Product title"}],"bullet_point":[{"value":"Feature one"}] }'} onChange={e=>update("amazonAttributes",e.target.value)}/></label>
+  <Field label="Primary product image URL"  name="imageUrl" value={values.imageUrl||""} onChange={update}/>
   <label className="field field-wide"><span>Additional image URLs (one HTTPS URL per line)</span><textarea name="additionalImageUrls" rows={3} value={values.additionalImageUrls||""} onChange={e=>update("additionalImageUrls",e.target.value)}/></label>
   <label className="field field-wide"><span>Additional Flipkart category attributes (JSON)</span><textarea name="marketplaceAttributes" rows={4} value={values.marketplaceAttributes||""} placeholder={'{"sizeChart":"India","upperMaterial":"Synthetic","occasion":"Casual"}'} onChange={e=>update("marketplaceAttributes",e.target.value)}/></label>
-  <label className="field field-wide"><span>Future Amazon category attributes (JSON)</span><textarea name="amazonAttributes" rows={3} value={values.amazonAttributes||""} onChange={e=>update("amazonAttributes",e.target.value)}/></label>
-</>;
+  </>;
  if(tab==="Suppliers")body=<><Field label="Supplier / company name" name="name" value={values.name||""} onChange={update} required/><Field label="Contact person" name="contact" value={values.contact||""} onChange={update}/><Field label="Phone" name="phone" value={values.phone||""} onChange={update}/><Field label="Email" name="email" value={values.email||""} onChange={update}/><Field label="GSTIN" name="gstin" value={values.gstin||""} onChange={update}/><Field label="Opening balance (₹)" name="balance" type="number" value={values.balance||"0"} onChange={update}/></>;
  if(tab==="Customers")body=<><Field label="Customer name" name="name" value={values.name||""} onChange={update} required/><Field label="Phone" name="phone" value={values.phone||""} onChange={update}/><Field label="Email" name="email" value={values.email||""} onChange={update}/><Field label="Notes" name="notes" value={values.notes||""} onChange={update}/></>;
  if(tab==="Staff")body=<><Field label="Staff name" name="name" value={values.name||""} onChange={update} required/><Field label="Email" name="email" value={values.email||""} onChange={update} required/><Choice label="Role" name="role" value={values.role||"Cashier"} options={["Owner","Admin","Manager","Cashier","Inventory","Purchase"]} onChange={update}/></>;
