@@ -4,10 +4,20 @@ import { useState } from "react";
 
 const templateHeaders = [
   "seller_sku",
+  "product_title",
+  "model_code",
+  "vertical",
+  "brand",
+  "audience",
+  "footwear_type",
+  "category_attributes_json",
   "flipkart_product_id_fsn",
+  "flipkart_listing_id",
   "mrp",
   "selling_price",
+  "barcode",
   "hsn",
+  "gst_rate",
   "flipkart_tax_code",
   "location_id",
   "inventory",
@@ -15,9 +25,21 @@ const templateHeaders = [
   "shipping_provider",
   "procurement_type",
   "dispatch_sla_days",
-  "manufacturer_details",
-  "packer_details",
-  "country_of_origin"
+  "shipping_fee",
+  "package_weight_kg",
+  "package_length_cm",
+  "package_width_cm",
+  "package_height_cm",
+  "manufacturer_name",
+  "manufacturer_address",
+  "packer_name",
+  "packer_address",
+  "importer_name",
+  "importer_address",
+  "brand_approval_reference",
+  "country_of_origin",
+  "primary_image_url",
+  "additional_image_urls"
 ];
 
 export default function MarketplacePanel() {
@@ -94,10 +116,10 @@ export default function MarketplacePanel() {
         <div className="panel-title"><div><h2>Activation checklist</h2><p>Complete these items before the first live listing or stock update.</p></div></div>
         <ul className="checklist">
           <li><span className="pill warning">Pending</span> Resume the dedicated VijayasriOperations Supabase project.</li>
-          <li><span className="pill warning">Pending</span> Apply the marketplace mapping and sync-log migration after the four Operations base migrations.</li>
+          <li><span className="pill warning">Pending</span> Apply the Flipkart mapping/sync migration and the new marketplace product-attributes migration after the four Operations base migrations.</li>
           <li><span className="pill warning">Pending</span> Add FLIPKART_APP_ID and FLIPKART_APP_SECRET as Supabase Edge Function secrets.</li>
           <li><span className="pill warning">Pending</span> Confirm Seller API access and the seller's fulfilment location ID.</li>
-          <li><span className="pill warning">Pending</span> Map each seller SKU to its Flipkart FSN, HSN and tax code.</li>
+          <li><span className="pill warning">Pending</span> Complete category-specific footwear attributes, package dimensions, manufacturer/packer details, HSN/tax code, FSN and authorised location for each seller SKU.</li>
           <li><span className="pill warning">Pending</span> Run connection test, then test one existing listing before any bulk operation.</li>
         </ul>
       </section>
