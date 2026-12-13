@@ -13,6 +13,16 @@ A dedicated operations workspace for Vijayasri Footwear, separate from the exist
 - Staff directory with role labels
 - CSV exports for products, sales, purchases and stock ledger
 
+## Marketplace-ready product entry
+
+The Products form supports shared product-model details and multiple sellable size/colour SKUs. Each variant row uses:
+
+`SKU | Size | Colour | Cost | MRP | Selling price | Opening stock | Reorder level`
+
+The product model captures footwear attributes, description, HSN/GST and Flipkart tax code, country of origin, manufacturer/packer/importer details, brand approval reference, package dimensions and weight, fulfilment/dispatch/shipping settings, Flipkart FSN/listing identifiers, image URLs, and flexible category-specific marketplace attributes. An Amazon attributes field is included for future channel expansion.
+
+These additions currently persist in the browser's local demo storage with the rest of this prototype. They are not yet connected to the dedicated Operations Supabase database or to live Flipkart/Amazon APIs. Saving a product does not publish or change a marketplace listing.
+
 ## Local run
 Requirements: Node.js 20.9+ and npm.
 
