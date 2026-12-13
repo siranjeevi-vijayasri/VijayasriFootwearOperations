@@ -10,7 +10,7 @@ type Product = {
  manufacturerName:string; manufacturerAddress:string; packerName:string; packerAddress:string; importerName:string; importerAddress:string;
  brandApprovalReference:string; packageWeight:string; packageLength:string; packageWidth:string; packageHeight:string;
  fulfilmentProfile:string; dispatchSla:string; shippingProvider:string; procurementType:string; shippingFee:string;
- flipkartFsn:string; flipkartListingId:string; amazonAsin:string; additionalImageUrls:string;
+ flipkartFsn:string; flipkartListingId:string; amazonAsin:string; additionalImageUrls:string; marketplaceAttributes:string; amazonAttributes:string;
 }
 type Supplier = { id:string; name:string; contact:string; phone:string; email:string; gstin:string; balance:number };
 type Customer = { id:string; name:string; phone:string; email:string; notes:string };
@@ -67,7 +67,7 @@ export default function OperationsPage(){
  const saveProduct=(e:FormEvent<HTMLFormElement>)=>{
   e.preventDefault();
   const modelId=id();
-  const lines=(values.variantRows||"").split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+  const lines=(values.variantRows||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   const variants=lines.length?lines.map((line,index)=>{
     const [sku,size,color,cost,mrp,price,stock,reorder]=line.split("|").map(x=>x.trim());
     return {sku,size,color,cost,mrp,price,stock,reorder};
@@ -87,7 +87,7 @@ export default function OperationsPage(){
     packageWidth:values.packageWidth||"",packageHeight:values.packageHeight||"",fulfilmentProfile:values.fulfilmentProfile||"",
     dispatchSla:values.dispatchSla||"",shippingProvider:values.shippingProvider||"",procurementType:values.procurementType||"",
     shippingFee:values.shippingFee||"",flipkartFsn:values.flipkartFsn||"",flipkartListingId:values.flipkartListingId||"",
-    amazonAsin:values.amazonAsin||"",imageUrl:values.imageUrl||"",additionalImageUrls:values.additionalImageUrls||""
+    amazonAsin:values.amazonAsin||"",imageUrl:values.imageUrl||"",additionalImageUrls:values.additionalImageUrls||"",marketplaceAttributes:values.marketplaceAttributes||"",amazonAttributes:values.amazonAttributes||""
   };
   const created:Product[]=variants.map(v=>({...shared,id:id(),sku:v.sku,size:v.size,color:v.color,mrp:number(v.mrp),price:number(v.price),cost:number(v.cost),stock:number(v.stock),reorder:number(v.reorder)}));
   const duplicate=created.find(p=>p.stock<0||p.cost<0||p.mrp<0||p.price<0||p.reorder<0);
@@ -119,9 +119,17 @@ export default function OperationsPage(){
   <Field label="Pattern" name="pattern" value={values.pattern||""} onChange={update}/>
   <Field label="Sole material" name="soleMaterial" value={values.soleMaterial||""} onChange={update}/>
   <Field label="Heel height (where applicable)" name="heelHeight" value={values.heelHeight||""} onChange={update}/>
+  <Field label="Occasion" name="occasion" value={values.occasion||""} onChange={update}/>
+  <Field label="Ideal for / intended use" name="idealFor" value={values.idealFor||""} onChange={update}/>
+  <Field label="Toe shape" name="toeShape" value={values.toeShape||""} onChange={update}/>
+  <Field label="Heel type" name="heelType" value={values.heelType||""} onChange={update}/>
+  <Field label="Ankle height" name="ankleHeight" value={values.ankleHeight||""} onChange={update}/>
+  <Field label="Warranty (if applicable)" name="warranty" value={values.warranty||""} onChange={update}/>
+  <Field label="Sales package contents" name="salesPackage" value={values.salesPackage||""} onChange={update}/>
+  <Field label="Generic product name" name="genericName" value={values.genericName||""} onChange={update}/>
   <div className="form-section-title">02 · Size and colour variants</div>
   <div className="form-help">Enter one sellable SKU per line, using: SKU | Size | Colour | Cost | MRP | Selling price | Opening stock | Reorder level. This creates separate stock-tracked variants under the same model.</div>
-  <label className="field field-wide"><span>Variant rows (one per size / colour)</span><textarea name="variantRows" rows={5} value={values.variantRows||""} placeholder={"VJS-HEEL-07-BLK | 7 | Black | 180 | 420 | 420 | 5 | 2\\nVJS-HEEL-08-BLK | 8 | Black | 180 | 420 | 420 | 4 | 2"} onChange={e=>update("variantRows",e.target.value)}/></label>
+  <label className="field field-wide"><span>Variant rows (one per size / colour)</span><textarea name="variantRows" rows={5} value={values.variantRows||""} placeholder={"VJS-HEEL-07-BLK | 7 | Black | 180 | 420 | 420 | 5 | 2\nVJS-HEEL-08-BLK | 8 | Black | 180 | 420 | 420 | 4 | 2"} onChange={e=>update("variantRows",e.target.value)}/></label>
   <Field label="SKU (single-variant shortcut)" name="sku" value={values.sku||""} onChange={update} placeholder="Used if variant rows are empty"/>
   <Field label="Size (single-variant shortcut)" name="size" value={values.size||""} onChange={update}/>
   <Field label="Colour (single-variant shortcut)" name="color" value={values.color||""} onChange={update}/>
@@ -153,6 +161,8 @@ export default function OperationsPage(){
   <Field label="Amazon ASIN (future)" name="amazonAsin" value={values.amazonAsin||""} onChange={update}/>
   <Field label="Primary product image URL" name="imageUrl" value={values.imageUrl||""} onChange={update}/>
   <label className="field field-wide"><span>Additional image URLs (one HTTPS URL per line)</span><textarea name="additionalImageUrls" rows={3} value={values.additionalImageUrls||""} onChange={e=>update("additionalImageUrls",e.target.value)}/></label>
+  <label className="field field-wide"><span>Additional Flipkart category attributes (JSON)</span><textarea name="marketplaceAttributes" rows={4} value={values.marketplaceAttributes||""} placeholder={'{"sizeChart":"India","upperMaterial":"Synthetic","occasion":"Casual"}'} onChange={e=>update("marketplaceAttributes",e.target.value)}/></label>
+  <label className="field field-wide"><span>Future Amazon category attributes (JSON)</span><textarea name="amazonAttributes" rows={3} value={values.amazonAttributes||""} onChange={e=>update("amazonAttributes",e.target.value)}/></label>
 </>;
  if(tab==="Suppliers")body=<><Field label="Supplier / company name" name="name" value={values.name||""} onChange={update} required/><Field label="Contact person" name="contact" value={values.contact||""} onChange={update}/><Field label="Phone" name="phone" value={values.phone||""} onChange={update}/><Field label="Email" name="email" value={values.email||""} onChange={update}/><Field label="GSTIN" name="gstin" value={values.gstin||""} onChange={update}/><Field label="Opening balance (₹)" name="balance" type="number" value={values.balance||"0"} onChange={update}/></>;
  if(tab==="Customers")body=<><Field label="Customer name" name="name" value={values.name||""} onChange={update} required/><Field label="Phone" name="phone" value={values.phone||""} onChange={update}/><Field label="Email" name="email" value={values.email||""} onChange={update}/><Field label="Notes" name="notes" value={values.notes||""} onChange={update}/></>;
