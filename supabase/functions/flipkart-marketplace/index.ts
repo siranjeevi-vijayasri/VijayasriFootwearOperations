@@ -40,7 +40,7 @@ function validateCreateListing(sku: string, raw: unknown, storedFsn: string, loc
   if (approvalRequired && approvalStatus !== "approved") {
     throw new Error("SKU " + sku + " is blocked: brand approval is " + approvalStatus + ". Do not publish until Seller Hub approval is confirmed.");
   }
-  if (!nonEmpty(storedFsn) || !/^.{13,16}$/.test(storedFsn)) throw new Error("SKU " + sku + " has no valid 13–16 character Flipkart FSN mapped in Operations.");
+  if (!nonEmpty(storedFsn) || !/^[A-Za-z0-9]{13,16}$/.test(storedFsn)) throw new Error("SKU " + sku + " has no valid 13–16 character Flipkart FSN mapped in Operations.");
   if (listing.product_id !== storedFsn) throw new Error("SKU " + sku + " payload FSN does not match the FSN saved in Operations.");
   const price = object(listing.price, "price for SKU " + sku);
   const tax = object(listing.tax, "tax for SKU " + sku);
@@ -75,8 +75,8 @@ function validateCreateListing(sku: string, raw: unknown, storedFsn: string, loc
     if (!nonEmpty(pkg.name)) throw new Error("SKU " + sku + " package.name is mandatory.");
     if (pkg.dimensions) {
       const dimensions = object(pkg.dimensions, "package dimensions for SKU " + sku);
-      for (const key of ["length", "breadth", "height"]) if (Number(dimensions[key]) <= 0) throw new Error("SKU " + sku + " package dimension " + key + " must be greater than zero.");
-      if (Number(pkg.weight) <= 0) throw new Error("SKU " + sku + " package weight is mandatory when dimensions are provided.");
+      for (const key of ["length", "breadth", "height"]) if (!Number.isFinite(Number(dimensions[key])) || Number(dimensions[key]) <= 0) throw new Error("SKU " + sku + " package dimension " + key + " must be greater than zero.");
+      if (!Number.isFinite(Number(pkg.weight)) || Number(pkg.weight) <= 0) throw new Error("SKU " + sku + " package weight is mandatory when dimensions are provided.");
     }
   }
 }
