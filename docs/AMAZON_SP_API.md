@@ -31,13 +31,13 @@ These fields are a preparation layer. The returned Amazon product-type schema re
 
 ## Database model
 
-Apply `supabase/migrations/20261214_dual_marketplace_product_attributes.sql` to the dedicated organization-scoped Operations project after reviewing the live migration head and taking a backup. It adds:
+The migration `supabase/migrations/20261214_dual_marketplace_product_attributes.sql` has been applied to the dedicated organization-scoped Operations project. It adds:
 - `marketplace_product_details`: one row per product model and marketplace, including product-type schema/version/checksum and category data.
 - `marketplace_variant_details`: per-variant seller SKU, ASIN/GTIN, parent-child variation and offer/listing state.
 - `marketplace_sync_jobs`: audit records for future server-side listing and inventory calls.
 - `create_product_with_marketplace_details`: an authenticated, atomic RPC that creates the shared product/variants and both channel metadata records in one transaction.
 
-This migration is additive and does not import, delete or rewrite existing public catalogue products. Do not apply the older `20261213_marketplace_product_attributes.sql` draft: it targets a different schema generation.
+This migration is additive and did not import, delete or rewrite existing public catalogue products. Do not apply the older `20261213_marketplace_product_attributes.sql` draft: it targets a different schema generation.
 
 ## Required Amazon onboarding before API calls
 
