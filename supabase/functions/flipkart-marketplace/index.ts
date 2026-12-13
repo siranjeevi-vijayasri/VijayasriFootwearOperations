@@ -56,6 +56,10 @@ function validateCreateListing(sku: string, raw: unknown, storedFsn: string, loc
   ] as Array<[string, unknown]>;
   for (const [name, value] of required) if (value === undefined || value === null || value === "") throw new Error("SKU " + sku + " is missing mandatory field " + name + ".");
   if (!["ACTIVE", "INACTIVE"].includes(String(listing.listing_status))) throw new Error("SKU " + sku + " listing_status must be ACTIVE or INACTIVE.");
+  if (!Number.isInteger(Number(price.mrp)) || !Number.isInteger(Number(price.selling_price)) || Number(price.mrp) < 0 || Number(price.selling_price) < 0) throw new Error("SKU " + sku + " MRP and selling price must be non-negative integer values.");
+  if (!["NON_FBF", "FBF_LITE", "FBF", "FBF_AND_FBF_LITE", "FBF_AND_NON_FBF"].includes(String(listing.fulfillment_profile))) throw new Error("SKU " + sku + " has an unsupported fulfillment_profile.");
+  if (!["FLIPKART", "SELLER", "FLIPKART_SELLER"].includes(String(fulfillment.shipping_provider))) throw new Error("SKU " + sku + " has an unsupported shipping_provider.");
+  if (!["REGULAR", "EXPRESS", "INTERNATIONAL", "MADE_TO_ORDER", "DOMESTIC"].includes(String(fulfillment.procurement_type))) throw new Error("SKU " + sku + " has an unsupported procurement_type.");
   if (locations.length !== 1) throw new Error("SKU " + sku + " must contain exactly one authorised seller location.");
   const location = object(locations[0], "location for SKU " + sku);
   if (!nonEmpty(location.id) || location.id !== locationId) throw new Error("SKU " + sku + " location ID does not match the seller location saved in Operations.");
@@ -145,10 +149,10 @@ Deno.serve(async (request: Request) => {
         if (!mapping) throw new Error("SKU " + sku + " has not been mapped to a Flipkart FSN in Operations.");
         const detail = detailsByProduct.get(mapping.product_id);
         if (!detail) throw new Error("SKU " + sku + " is missing its Flipkart product details.");
-        if (action === "create_listing") validateCreateListing(sku, listings?.[sku], mapping.external_product_id ?? "", detail.flipkart_location_id ?? "", detail.brand_approval_required, detail.brand_approval_status);
-        if (action === "update_listing" && detail.brand_approval_required && detail.brand_approval_status !== "approved") {
+        if (detail.brand_approval_required && detail.brand_approval_status !== "approved") {
           throw new Error("SKU " + sku + " is blocked until brand approval is approved.");
         }
+        if (action === "create_listing") validateCreateListing(sku, listings?.[sku], mapping.external_product_id ?? "", detail.flipkart_location_id ?? "", detail.brand_approval_required, detail.brand_approval_status);
       }
     }
 
