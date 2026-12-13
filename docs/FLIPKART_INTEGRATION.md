@@ -60,9 +60,9 @@ Product images are retained as image URLs in Operations for catalogue preparatio
 
 ## Database
 
-The dedicated `VijayasriOperations` Supabase project is active. The additive migration `20261214_flipkart_seller_listing_fields.sql` has been applied. It adds Flipkart location, package, shipping fee and brand approval fields, per-variant listing ID mapping, and the `create_product_with_flipkart_details` RPC.
+The dedicated `VijayasriOperations` Supabase project is active. The additive migration `20261214_flipkart_seller_listing_fields.sql` has been applied. It adds Flipkart location, package, shipping fee and brand approval fields, per-variant listing ID mapping, and the `create_product_with_flipkart_details` RPC. The follow-up migration `20261215_defer_amazon_channel_writes.sql` has also been applied: authenticated channel writes and sync-job creation are restricted to `flipkart`, and the generic dual-channel creation RPC is no longer executable by authenticated users.
 
-The earlier `20261214_dual_marketplace_product_attributes.sql` migration created reusable channel metadata tables. This release only writes the `flipkart` channel. Amazon metadata remains unused and is deferred; no Amazon integration or product migration is part of this release.
+The earlier `20261214_dual_marketplace_product_attributes.sql` migration created reusable channel metadata tables. This release only writes the `flipkart` channel. Amazon-specific metadata columns remain dormant and are not writable by authenticated Operations users in this release. No Amazon API integration or product migration is part of this release.
 
 The RPC creates the shared product and size/colour variants, then records Flipkart metadata and per-variant FSN/listing mappings in one transaction. It does not migrate or delete existing catalogue records. The separate customer-facing `VijayasriFootwear` Supabase project is unchanged.
 
