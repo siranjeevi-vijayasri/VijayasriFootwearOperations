@@ -81,7 +81,7 @@ export default function OperationsPage(){
    if(!mounted)return;
    if(membershipError||!membership?.org_id){setAuthError(membershipError?.message||"No active Operations organisation is linked to this login.");setWorkspaceLoading(false);return;}
    const activeOrgId=membership.org_id as string;setOrgId(activeOrgId);
-   const {data:rows,error}=await supabase.from("products").select("id,product_code,name,model_number,audience,footwear_type,description,hsn_code,default_gst_rate,brand_id,category_id,brands!products_brand_id_fkey(name),categories!products_category_id_fkey(name),product_variants!product_variants_product_id_fkey(id,sku,cost_price,mrp,selling_price,reorder_level,gst_rate,size_id,color_id,sizes!product_variants_size_id_fkey(size_label),colors!product_variants_color_id_fkey(name),inventory_balances!inventory_balances_variant_id_fkey(on_hand_qty,reserved_qty,damaged_qty))").eq("org_id",activeOrgId);
+   const {data:rows,error}=await supabase.from("products").select("id,product_code,name,model_number,audience,footwear_type,description,attributes,hsn_code,default_gst_rate,brand_id,category_id,brands!products_brand_id_fkey(name),categories!products_category_id_fkey(name),product_variants!product_variants_product_id_fkey(id,sku,cost_price,mrp,selling_price,reorder_level,gst_rate,size_id,color_id,sizes!product_variants_size_id_fkey(size_label),colors!product_variants_color_id_fkey(name),inventory_balances!inventory_balances_variant_id_fkey(on_hand_qty,reserved_qty,damaged_qty))").eq("org_id",activeOrgId);
    if(!mounted)return;
    if(error){setAuthError("Could not load products: "+error.message);setWorkspaceLoading(false);return;}
    const {data:details, error:detailsError}=await supabase.from("marketplace_product_details").select("*").eq("org_id",activeOrgId);
@@ -101,8 +101,8 @@ export default function OperationsPage(){
      const imgs=Array.isArray(fk.image_urls)?fk.image_urls:[];
      const footwearAttrs=(p.attributes?.footwear_attributes||{}) as Record<string,string>;
      loaded.push({
-      id:v.id,modelId:p.id,name:p.name,brand:p.brands?.name||"",sku:v.sku,barcode:barcodeMap.get(v.id)||v.sku,listingStatus:fkv.listing_status||"unmapped",audience:p.audience||"unisex",type:p.footwear_type||"Other",category:p.categories?.name||"",
-      size:v.sizes?.size_label||"",color:v.colors?.name||"",mrp:Number(v.mrp)||0,price:Number(v.selling_price)||0,cost:Number(v.cost_price)||0,
+      id:v.id,modelId:p.id,name:p.name,brand:p.brands?.[0]?.name||"",sku:v.sku,barcode:barcodeMap.get(v.id)||v.sku,listingStatus:fkv.listing_status||"unmapped",audience:p.audience||"unisex",type:p.footwear_type||"Other",category:p.categories?.[0]?.name||"",
+      size:v.sizes?.[0]?.size_label||"",color:v.colors?.[0]?.name||"",mrp:Number(v.mrp)||0,price:Number(v.selling_price)||0,cost:Number(v.cost_price)||0,
       stock:Math.max(0,Number(b.on_hand_qty||0)-Number(b.reserved_qty||0)-Number(b.damaged_qty||0)),reorder:Number(v.reorder_level)||0,imageUrl:imgs[0]||"",
       modelNumber:p.model_number||"",description:p.description||"",material:footwearAttrs.material||"",closureType:footwearAttrs.closure_type||"",pattern:footwearAttrs.pattern||"",soleMaterial:footwearAttrs.sole_material||"",heelHeight:footwearAttrs.heel_height||"",occasion:footwearAttrs.occasion||"",idealFor:footwearAttrs.ideal_for||"",toeShape:footwearAttrs.toe_shape||"",heelType:footwearAttrs.heel_type||"",ankleHeight:footwearAttrs.ankle_height||"",warranty:footwearAttrs.warranty||"",salesPackage:footwearAttrs.sales_package||"",genericName:fk.generic_name||"",
       hsnCode:p.hsn_code||"",gstRate:Number(v.gst_rate??p.default_gst_rate)||0,taxCode:fk.tax_code||"",countryOfOrigin:fk.country_of_origin||"IN",
