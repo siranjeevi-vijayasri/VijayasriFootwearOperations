@@ -35,7 +35,7 @@ Do not apply the older `20261213_marketplace_product_attributes.sql` draft: it t
 - [x] Walkaroo and Bata are marked as requiring brand LOA approval; their records can be saved while approval is pending.
 - [x] Other brands use purchase-invoice proof and do not require the LOA gate.
 - [x] The Flipkart Edge Function checks organization membership and catalogue-write permission, writes organization-scoped sync audit records, and blocks create/update listing actions for Walkaroo/Bata until stored approval status is `approved`.
-- [ ] Deploy the latest `supabase/functions/flipkart-marketplace` source to the Operations project with JWT verification enabled.
+- [x] Deploy `supabase/functions/flipkart-marketplace` to the Operations project with JWT verification enabled.
 - [ ] Configure `FLIPKART_APP_ID`, `FLIPKART_APP_SECRET` and `OPS_ALLOWED_ORIGIN` as Supabase Edge Function secrets.
 - [ ] Confirm Seller API access and run a connection test.
 - [ ] Retrieve the seller location ID from the Flipkart Onboarding API and store it in product listing details.
