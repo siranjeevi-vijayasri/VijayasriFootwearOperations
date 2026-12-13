@@ -86,7 +86,7 @@ The Edge Function accepts an `orgId` plus a SKU-keyed `listings` map. The actual
 ```json
 {
   "VJS-EXAMPLE-7": {
-    "product_id": "13_TO_16_CHAR_FS​​N",
+    "product_id": "ABC1234567890",
     "price": { "mrp": 999, "selling_price": 799, "currency": "INR" },
     "tax": { "hsn": "640299", "tax_code": "COPY_EXACT_CODE_FROM_SELLER_HUB" },
     "listing_status": "INACTIVE",
