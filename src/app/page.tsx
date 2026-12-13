@@ -78,7 +78,7 @@ export default function OperationsPage(){
    if(!mounted)return;
    if(membershipError||!membership?.org_id){setAuthError(membershipError?.message||"No active Operations organisation is linked to this login.");setWorkspaceLoading(false);return;}
    const activeOrgId=membership.org_id as string;setOrgId(activeOrgId);
-   const {data:rows,error}=await supabase.from("products").select("id,product_code,name,model_number,audience,footwear_type,description,hsn_code,default_gst_rate,brand_id,category_id,brands(name),categories(name),product_variants(id,sku,cost_price,mrp,selling_price,reorder_level,gst_rate,size_id,color_id,sizes(size_label),colors(name),inventory_balances(on_hand_qty,reserved_qty,damaged_qty))").eq("org_id",activeOrgId);
+   const {data:rows,error}=await supabase.from("products").select("id,product_code,name,model_number,audience,footwear_type,description,hsn_code,default_gst_rate,brand_id,category_id,brands!products_brand_id_fkey(name),categories!products_category_id_fkey(name),product_variants!product_variants_product_id_fkey(id,sku,cost_price,mrp,selling_price,reorder_level,gst_rate,size_id,color_id,sizes!product_variants_size_id_fkey(size_label),colors!product_variants_color_id_fkey(name),inventory_balances!inventory_balances_variant_id_fkey(on_hand_qty,reserved_qty,damaged_qty))").eq("org_id",activeOrgId);
    if(!mounted)return;
    if(error){setAuthError("Could not load products: "+error.message);setWorkspaceLoading(false);return;}
    const {data:details, error:detailsError}=await supabase.from("marketplace_product_details").select("*").eq("org_id",activeOrgId);
@@ -92,7 +92,7 @@ export default function OperationsPage(){
     const fk=detailMap.get(p.id+":flipkart")||{};const am=detailMap.get(p.id+":amazon")||{};
     for(const v of p.product_variants||[]){
      const fkv=variantMap.get(v.id+":flipkart")||{};const amv=variantMap.get(v.id+":amazon")||{};
-     const b=(v.inventory_balances||[])[0]||{};
+     const b=(v.inventory_balances||[]).reduce((acc,x)=>({on_hand_qty:acc.on_hand_qty+Number(x.on_hand_qty||0),reserved_qty:acc.reserved_qty+Number(x.reserved_qty||0),damaged_qty:acc.damaged_qty+Number(x.damaged_qty||0)}),{on_hand_qty:0,reserved_qty:0,damaged_qty:0});
      const imgs=Array.isArray(am.image_urls)&&am.image_urls.length?am.image_urls:(Array.isArray(fk.image_urls)?fk.image_urls:[]);
      loaded.push({
       id:v.id,modelId:p.id,name:p.name,brand:p.brands?.name||"",sku:v.sku,audience:p.audience||"unisex",type:p.footwear_type||"Other",category:p.categories?.name||"",
