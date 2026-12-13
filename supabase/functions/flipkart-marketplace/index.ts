@@ -134,7 +134,7 @@ Deno.serve(async (request: Request) => {
     if (["create_listing", "update_listing", "update_price", "update_inventory"].includes(action)) {
       const skus = Object.keys(listings ?? {});
       const { data: mappings, error: mappingError } = await admin.from("marketplace_variant_details")
-        .select("seller_sku,product_id,variant_id,external_product_id")
+        .select("seller_sku,product_id,variant_id,external_product_id,listing_status")
         .eq("org_id", orgId).eq("marketplace", "flipkart").in("seller_sku", skus);
       if (mappingError) throw new Error("Could not verify Flipkart SKU mappings: " + mappingError.message);
       const mappingBySku = new Map((mappings ?? []).map(row => [row.seller_sku, row]));
@@ -152,7 +152,12 @@ Deno.serve(async (request: Request) => {
         if (detail.brand_approval_required && detail.brand_approval_status !== "approved") {
           throw new Error("SKU " + sku + " is blocked until brand approval is approved.");
         }
-        if (action === "create_listing") validateCreateListing(sku, listings?.[sku], mapping.external_product_id ?? "", detail.flipkart_location_id ?? "", detail.brand_approval_required, detail.brand_approval_status);
+        if (action === "create_listing") {
+          if (!["unmapped", "error"].includes(mapping.listing_status)) throw new Error("SKU " + sku + " already has a Flipkart listing state. Use update_listing instead of creating it again.");
+          validateCreateListing(sku, listings?.[sku], mapping.external_product_id ?? "", detail.flipkart_location_id ?? "", detail.brand_approval_required, detail.brand_approval_status);
+        }
+        if (action === "update_listing" && ["unmapped", "error"].includes(mapping.listing_status)) throw new Error("SKU " + sku + " has no successfully created Flipkart listing to update.");
+        if (["update_price", "update_inventory"].includes(action) && !["active", "inactive"].includes(mapping.listing_status)) throw new Error("SKU " + sku + " must have an active or inactive Flipkart listing before price or inventory updates.");
       }
     }
 
