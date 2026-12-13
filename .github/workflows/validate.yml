@@ -8,6 +8,7 @@ on:
       - main
       - feature/operations-platform-foundation
       - feature/production-readiness-model-colour
+      - feature/flipkart-listings-bulk-excel
   pull_request:
     branches:
       - main
