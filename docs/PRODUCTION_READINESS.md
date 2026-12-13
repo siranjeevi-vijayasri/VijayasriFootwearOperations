@@ -47,12 +47,12 @@ The migrations do not migrate live catalogue records and do not connect the two 
 
 ## Still required before live shop transactions
 
-- [ ] Configure `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in Netlify for the dedicated Operations project.
-- [ ] Complete and validate Supabase Auth/session handling and organization selection; the Next.js page remains localStorage-backed at this point.
-- [ ] Connect product creation and product/variant reads to the atomic marketplace RPC and live organization schema; keep all other modules disabled for real transactions until their RPC wiring is complete.
-- [ ] Verify RLS with each role and anonymous access in a staging environment.
+- [ ] Configure the two public Supabase environment variables in Netlify and confirm the authenticated Operations login works.
+- [ ] Build and functionally validate the new product creation/read path, organisation membership resolution, stock aggregation and marketplace metadata persistence.
+- [ ] Verify RLS with owner, manager, inventory and cashier roles and confirm anonymous access is denied.
+- [ ] Keep suppliers, purchases, receipts, POS sales, customers, staff, stock adjustments and reports disabled for real transactions until those modules are connected to their database RPCs.
 - [x] Expand product entry with shared footwear details, size/colour SKU rows, HSN/GST, manufacturer/packer/importer data, packaging, fulfilment, Flipkart fields and Amazon product-type, identifier, variation, bullet-point, search-term and category-attribute fields.
-- [ ] Connect the expanded product form to the dedicated Operations Supabase schema and enforce category-specific required fields from the active marketplace schema.
+- [x] Connect product creation and product/variant reads to the dedicated Operations Supabase schema. Category-specific Amazon/Flipkart required-field validation still needs the live marketplace schemas.
 - [ ] Implement Storage uploads in the Operations product-image library, multi-file previews, URL entries, primary image, ordering, removal and variant association.
 - [ ] Connect supplier, purchase, receipt, POS, customer, return, staff and report screens to the database RPCs and tables.
 - [ ] Add invoice/PDF generation, GST configuration and numbering, payment settlement/refunds and supplier reconciliation.
