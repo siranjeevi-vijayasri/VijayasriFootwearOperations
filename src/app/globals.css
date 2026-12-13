@@ -18,3 +18,9 @@
 @media(max-width:420px){.form-grid{grid-template-columns:1fr}.metric-top{font-size:9px}.metric-value{font-size:17px}}
 
 .checklist{list-style:none;padding:0;margin:0;display:grid;gap:11px}.checklist li{display:flex;align-items:center;gap:10px;font-size:11px;color:#526057;line-height:1.5}.checklist .pill{flex:0 0 auto}
+
+.form-section-title{grid-column:1/-1;padding:10px 0 3px;margin-top:5px;border-bottom:1px solid var(--line);color:#315b45;font-size:10px;font-weight:800;letter-spacing:.35px;text-transform:uppercase}
+.form-help{grid-column:1/-1;padding:9px 11px;border:1px solid #e3ebe4;border-radius:7px;background:#f1f6f2;color:#647368;font-size:10px;line-height:1.6}
+.field-wide{grid-column:1/-1}
+.field textarea{width:100%;min-height:78px;border:1px solid #e2e8e3;border-radius:6px;background:#fff;padding:9px;color:#29352d;font:inherit;font-size:10px;line-height:1.6;resize:vertical;outline:none}
+.field textarea:focus{border-color:#72947e;box-shadow:0 0 0 2px #edf4ef}
