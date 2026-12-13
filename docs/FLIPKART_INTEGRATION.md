@@ -29,7 +29,7 @@ Listing create/update/price/inventory calls support a maximum batch size of 10 S
    - `FLIPKART_APP_ID`
    - `FLIPKART_APP_SECRET`
    - `OPS_ALLOWED_ORIGIN` (the actual Operations app origin)
-6. Ensure the signed-in user has an active row in `public.staff_profiles` with role `owner`, `admin` or `manager`.
+7. Ensure the signed-in user has an active row in `public.staff_profiles` with role `owner`, `admin` or `manager`.
 
 ## Product-entry fields
 
