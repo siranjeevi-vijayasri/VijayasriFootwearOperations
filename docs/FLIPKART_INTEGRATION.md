@@ -29,7 +29,7 @@ Flipkart's listing create/update operations accept up to 10 seller SKUs per requ
 - Product/model name, model/style number, brand, category/vertical, audience and footwear type.
 - Footwear descriptors such as material, closure, pattern, sole material, heel, occasion, ideal use, toe shape, warranty and sales-package contents.
 - One unique seller SKU per size/colour variant, with size, colour, cost, MRP, selling price, opening stock and reorder level.
-- Optional FSN and existing Flipkart listing ID per variant. A product-level default FSN may be used when every variant maps to the same catalogue FSN.
+- Optional FSN and existing Flipkart listing ID per variant. A product-level default FSN may be used when every variant maps to the same catalogue FSN. The product catalogue also allows these mappings and brand approval status/request IDs to be updated after the product is saved.
 - Category-specific attributes as JSON copied from the exact Seller Hub category/vertical template.
 
 ### Tax and legal-metrology/address label
