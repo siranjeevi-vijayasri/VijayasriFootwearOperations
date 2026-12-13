@@ -1,103 +1,59 @@
 "use client";
+import {useCallback,useEffect,useMemo,useState} from "react";
+import {getSupabaseBrowserClient} from "@/lib/supabase";
 
-import { useState } from "react";
-
-const templateHeaders = [
-  "seller_sku","product_title","model_code","vertical","brand","audience","footwear_type",
-  "generic_name","material","closure_type","pattern","sole_material","heel_height","occasion",
-  "ideal_for","toe_shape","heel_type","ankle_height","warranty","sales_package",
-  "category_attributes_json","flipkart_product_id_fsn","flipkart_listing_id",
-  "mrp","selling_price","currency","hsn","gst_rate","flipkart_tax_code",
-  "seller_location_id","location_status","inventory","fulfillment_profile","dispatch_sla_days",
-  "shipping_provider","procurement_type","shipping_fee_local","shipping_fee_zonal","shipping_fee_national",
-  "package_name","package_weight_kg","package_length_cm","package_width_cm","package_height_cm",
-  "package_description","package_fragile","manufacturer_name","manufacturer_address",
-  "packer_name","packer_address","importer_name","importer_address","country_of_origin_iso2",
-  "brand_approval_required","brand_approval_status","brand_approval_request_id",
-  "brand_proof_type","brand_proof_reference","primary_image_url","additional_image_urls"
-];
-
-export default function MarketplacePanel() {
-  const [downloaded, setDownloaded] = useState(false);
-
-  const downloadTemplate = () => {
-    const csv = templateHeaders.map(value => `"${value}"`).join(",") + "\n";
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = "vijayasri-flipkart-listing-template.csv";
-    anchor.click();
-    URL.revokeObjectURL(url);
-    setDownloaded(true);
-  };
-
-  return (
-    <>
-      <section className="metric-grid">
-        <article className="metric-card"><div className="metric-top"><span>Marketplace</span><span className="metric-icon">⇄</span></div><strong className="metric-value">Flipkart</strong><p>Seller API v3</p></article>
-        <article className="metric-card"><div className="metric-top"><span>Connection</span><span className="metric-icon">◎</span></div><strong className="metric-value">Not connected</strong><p>Seller API credentials pending</p></article>
-        <article className="metric-card"><div className="metric-top"><span>Brand approval</span><span className="metric-icon">⌁</span></div><strong className="metric-value">In progress</strong><p>Walkaroo and Bata LOA approval</p></article>
-        <article className="metric-card"><div className="metric-top"><span>Listing sync</span><span className="metric-icon">↗</span></div><strong className="metric-value">Not started</strong><p>No live listings have been sent</p></article>
-      </section>
-
-      <section className="panel">
-        <div className="panel-title"><div><h2>Flipkart Seller API connection</h2><p>Secure server-side integration for Vijayasri Footwear's own seller account.</p></div><span className="pill warning">Setup pending</span></div>
-        <div className="notice"><span>i</span><p>The Operations database is ready for Flipkart product and SKU data. Live API calls remain disabled until the Self Access Application credentials, Seller API access and seller location ID are configured and confirmed. Credentials must be stored as Supabase Edge Function secrets, never in this form or browser code.</p></div>
-        <div className="form-grid">
-          <div><p className="eyebrow">AUTHENTICATION</p><strong>Self Access Application</strong><p className="subheading">Uses Flipkart's client-credentials flow for your own seller account.</p></div>
-          <div><p className="eyebrow">SECRET STORAGE</p><strong>Supabase Edge Function secrets</strong><p className="subheading">FLIPKART_APP_ID and FLIPKART_APP_SECRET remain server-side.</p></div>
-          <div><p className="eyebrow">SELLER LOCATION</p><strong>Onboarding API location ID</strong><p className="subheading">The authorised location ID is required in each create-listing payload.</p></div>
-        </div>
-      </section>
-
-      <section className="panel">
-        <div className="panel-title"><div><h2>Supported Flipkart operations</h2><p>Seller API v3 endpoints in the server adapter.</p></div></div>
-        <div className="table-wrap"><table><thead><tr><th>Operation</th><th>Endpoint</th><th>Requirement</th></tr></thead><tbody>
-          <tr><td><strong>Create seller listing</strong></td><td className="mono">POST /listings/v3</td><td>Existing Flipkart FSN and seller SKU</td></tr>
-          <tr><td><strong>Update listing attributes</strong></td><td className="mono">POST /listings/v3/update</td><td>Existing seller SKU</td></tr>
-          <tr><td><strong>Update selling price</strong></td><td className="mono">POST /listings/v3/update/price</td><td>MRP and selling price</td></tr>
-          <tr><td><strong>Update stock</strong></td><td className="mono">POST /listings/v3/update/inventory</td><td>Authorised location ID and available stock</td></tr>
-          <tr><td><strong>Read seller listing</strong></td><td className="mono">GET /listings/v3/{'{sku-ids}'}</td><td>Up to 10 seller SKUs</td></tr>
-          <tr><td><strong>Search seller listings</strong></td><td className="mono">POST /listings/v3/search</td><td>Paginated seller listing search</td></tr>
-        </tbody></table></div>
-        <div className="report-note">The listing API creates your seller offer against an existing Flipkart catalogue product (FSN). It does not create a new catalogue product/FSN. If the product is not in Flipkart's catalogue, create the catalogue item through Seller Hub first, then map its FSN to each matching Operations SKU.</div>
-      </section>
-
-      <section className="panel">
-        <div className="panel-title"><div><h2>Brand approval tracking</h2><p>Product entry is allowed while documents are pending; live listing creation is gated.</p></div></div>
-        <div className="steps">
-          <span>Walkaroo · LOA required · Pending</span>
-          <span>Bata · LOA required · Pending</span>
-          <span>Other brands · Purchase invoice proof</span>
-        </div>
-        <div className="notice"><span>!</span><p>Walkaroo and Bata products can be saved in the Operations catalogue while approval is in progress, but they must not be submitted as active Flipkart listings until the relevant brand approval is confirmed. Store the Seller Hub request ID and proof reference against the product. For other brands, retain the valid purchase invoice as supporting evidence.</p></div>
-      </section>
-
-      <section className="panel">
-        <div className="panel-title"><div><h2>Flipkart SKU template</h2><p>One row per sellable size/colour SKU. Use the exact values accepted in Seller Hub.</p></div><button className="button secondary" onClick={downloadTemplate}>↓ Download CSV template</button></div>
-        <div className="steps">
-          <span>01 · Add product and unique seller SKU</span>
-          <span>02 · Map the correct FSN to each variant</span>
-          <span>03 · Confirm HSN and exact Flipkart tax code</span>
-          <span>04 · Add location, fulfilment and package data</span>
-          <span>05 · Confirm brand approval before listing</span>
-        </div>
-        {downloaded && <div className="toast" role="status">Flipkart CSV template downloaded.</div>}
-      </section>
-
-      <section className="panel">
-        <div className="panel-title"><div><h2>Activation checklist</h2><p>Required before the first live listing or inventory update.</p></div></div>
-        <ul className="checklist">
-          <li><span className="pill success">Ready</span> Organization-scoped Flipkart product metadata and approval fields are in the Operations database.</li>
-          <li><span className="pill success">Deployed</span> Flipkart Edge Function is deployed with JWT verification and organization/brand approval checks.</li>
-          <li><span className="pill warning">Pending</span> Add FLIPKART_APP_ID and FLIPKART_APP_SECRET as Supabase Edge Function secrets.</li>
-          <li><span className="pill warning">Pending</span> Confirm Seller API connection and retrieve the seller location ID through the Onboarding API.</li>
-          <li><span className="pill warning">Pending</span> Confirm Walkaroo and Bata brand approvals and retain their request IDs.</li>
-          <li><span className="pill warning">Pending</span> Complete FSN-to-SKU mapping, HSN/tax code, manufacturer/packer labels, package dimensions and category attributes.</li>
-          <li><span className="pill warning">Pending</span> Validate one inactive listing and one stock/price update before any bulk operation.</li>
-        </ul>
-      </section>
-    </>
-  );
+type SKU={id:string;productId:string;name:string;model:string;brand:string;sku:string;size:string;color:string;mrp:number;price:number;cost:number;stock:number;reorder:number;fsn:string;listingId:string;status:string;syncStatus:string;lastError:string;hsn:string;tax:string;location:string;locationStatus:string;fulfilment:string;sla:string;shipping:string;procurement:string;weight:string;length:string;width:string;height:string;manufacturer:string;manufacturerAddress:string;packer:string;packerAddress:string;country:string;approvalRequired:boolean;approvalStatus:string;proof:string;proofType:string;packageName:string;};
+type Row=Record<string,string>&{_line:number;_error?:string;_kind?:"new"|"update"};
+const HEADERS=["seller_sku","product_title","model_code","vertical","brand","audience","footwear_type","size","colour","cost_price","mrp","selling_price","reorder_level","inventory","generic_name","material","closure_type","pattern","sole_material","heel_height","occasion","ideal_for","toe_shape","heel_type","ankle_height","warranty","sales_package","category_attributes_json","flipkart_product_id_fsn","flipkart_listing_id","hsn","gst_rate","flipkart_tax_code","seller_location_id","location_status","fulfillment_profile","dispatch_sla_days","shipping_provider","procurement_type","package_name","package_weight_kg","package_length_cm","package_width_cm","package_height_cm","manufacturer_name","manufacturer_address","packer_name","packer_address","importer_name","importer_address","country_of_origin_iso2","brand_approval_status","brand_approval_request_id","brand_proof_type","brand_proof_reference","primary_image_url","additional_image_urls"];
+const text=(v:unknown)=>v==null?"":String(v).trim();
+const n=(v:unknown,d=0)=>v==null||v===""?d:Number(v);
+const needsLOA=(b:string)=>["walkaroo","bata"].includes(b.trim().toLowerCase());
+export default function MarketplacePanel(){
+ const db=useMemo(()=>getSupabaseBrowserClient(),[]);
+ const [org,setOrg]=useState("");const [rows,setRows]=useState<SKU[]>([]);const [jobs,setJobs]=useState<any[]>([]);
+ const [loading,setLoading]=useState(true);const [notice,setNotice]=useState("");const [preview,setPreview]=useState<Row[]>([]);
+ const [fileName,setFileName]=useState("");const [busy,setBusy]=useState(false);const [busySku,setBusySku]=useState("");
+ const refresh=useCallback(async()=>{
+  if(!db){setLoading(false);setNotice("Configure the Operations Supabase environment to use Flipkart listings.");return;}
+  setLoading(true);const {data:u}=await db.auth.getUser();if(!u.user){setLoading(false);setNotice("Sign in to load your Operations marketplace records.");return;}
+  const {data:m,error:me}=await db.from("org_memberships").select("org_id").eq("user_id",u.user.id).eq("status","active").limit(1).maybeSingle();
+  if(me||!m?.org_id){setLoading(false);setNotice(me?.message||"No active Operations organisation.");return;}setOrg(m.org_id);
+  const [pr,md,vd,jr]=await Promise.all([
+   db.from("products").select("id,name,model_number,hsn_code,default_gst_rate,brand_id,brands!products_brand_id_fkey(name),product_variants!product_variants_product_id_fkey(id,sku,cost_price,mrp,selling_price,reorder_level,gst_rate,sizes!product_variants_size_id_fkey(size_label),colors!product_variants_color_id_fkey(name),inventory_balances!inventory_balances_variant_id_fkey(on_hand_qty,reserved_qty,damaged_qty))").eq("org_id",m.org_id),
+   db.from("marketplace_product_details").select("*").eq("org_id",m.org_id).eq("marketplace","flipkart"),
+   db.from("marketplace_variant_details").select("*").eq("org_id",m.org_id).eq("marketplace","flipkart"),
+   db.from("marketplace_sync_jobs").select("id,action,status,sku_count,error_message,created_at").eq("org_id",m.org_id).eq("marketplace","flipkart").order("created_at",{ascending:false}).limit(10)
+  ]);
+  if(pr.error||md.error||vd.error){setNotice("Could not load marketplace data: "+(pr.error?.message||md.error?.message||vd.error?.message));setLoading(false);return;}
+  const pm=new Map((md.data||[]).map((x:any)=>[x.product_id,x]));const vm=new Map((vd.data||[]).map((x:any)=>[x.variant_id,x]));
+  const out:SKU[]=[];for(const p of pr.data||[]){const d:any=pm.get(p.id)||{};for(const v of p.product_variants||[]){const x:any=vm.get(v.id)||{};const stock=(v.inventory_balances||[]).reduce((a:any,b:any)=>a+Number(b.on_hand_qty||0)-Number(b.reserved_qty||0)-Number(b.damaged_qty||0),0);out.push({
+   id:v.id,productId:p.id,name:p.name,model:p.model_number||"",brand:p.brands?.name||"",sku:v.sku,size:v.sizes?.size_label||"",color:v.colors?.name||"",mrp:n(v.mrp),price:n(v.selling_price),cost:n(v.cost_price),stock:Math.max(0,stock),reorder:n(v.reorder_level),
+   fsn:x.external_product_id||"",listingId:x.flipkart_listing_id||"",status:x.listing_status||"unmapped",syncStatus:x.last_sync_status||"",lastError:x.last_error||"",
+   hsn:p.hsn_code||"",tax:d.tax_code||"",location:d.flipkart_location_id||"",locationStatus:d.flipkart_location_status||"ENABLED",fulfilment:d.fulfillment_profile||"NON_FBF",sla:text(d.dispatch_sla_days),shipping:d.shipping_provider||"SELLER",procurement:d.procurement_type||"REGULAR",
+   weight:text(d.package_weight_kg),length:text(d.package_length_cm),width:text(d.package_width_cm),height:text(d.package_height_cm),
+   manufacturer:d.manufacturer_name||"",manufacturerAddress:d.manufacturer_address||"",packer:d.packer_name||"",packerAddress:d.packer_address||"",country:d.country_of_origin||"IN",
+   approvalRequired:Boolean(d.brand_approval_required),approvalStatus:d.brand_approval_status||"not_required",proof:d.brand_proof_reference||"",proofType:d.brand_proof_type||"purchase_invoice",packageName:d.flipkart_package_name||"DEFAULT"
+  });}}
+  setRows(out);setJobs(jr.data||[]);setLoading(false);
+ },[db]);
+ useEffect(()=>{void refresh();},[refresh]);
+ const download=async()=>{try{const ExcelJS=await import("exceljs");const wb=new ExcelJS.Workbook();const ws=wb.addWorksheet("SKU Import");ws.columns=HEADERS.map(h=>({header:h,key:h,width:Math.max(15,h.length+2)}));ws.views=[{state:"frozen",ySplit:1}];ws.getRow(1).font={bold:true,color:{argb:"FFFFFFFF"}};ws.getRow(1).fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF315B45"}};ws.autoFilter={from:"A1",to:{row:1,column:HEADERS.length}};ws.addRow({seller_sku:"VJS-DEMO-7-BLK",product_title:"Example sandal",model_code:"MODEL-001",vertical:"Sandal",brand:"Example Brand",audience:"Women",footwear_type:"Sandals",size:"7",colour:"Black",cost_price:250,mrp:599,selling_price:499,reorder_level:2,inventory:10,hsn:"640299",gst_rate:5,country_of_origin_iso2:"IN"});const b=await wb.xlsx.writeBuffer();const url=URL.createObjectURL(new Blob([b as BlobPart],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));const a=document.createElement("a");a.href=url;a.download="vijayasri-flipkart-bulk-import.xlsx";a.click();URL.revokeObjectURL(url);}catch(e){setNotice("Template error: "+String(e));}};
+ const parse=async(file:File)=>{setFileName(file.name);setPreview([]);try{const ExcelJS=await import("exceljs");const wb=new ExcelJS.Workbook();await wb.xlsx.load(await file.arrayBuffer());const ws=wb.worksheets[0];if(!ws||ws.rowCount<2)throw Error("Workbook needs a header row and data.");const h=(ws.getRow(1).values as unknown[]).slice(1).map(text);const missing=["seller_sku","product_title","model_code","brand","size","colour","mrp","selling_price"].filter(x=>!h.includes(x));if(missing.length)throw Error("Missing columns: "+missing.join(", "));const existing=new Map(rows.map(x=>[x.sku.toLowerCase(),x]));const seen=new Set<string>();const out:Row[]=[];ws.eachRow((r,i)=>{if(i===1)return;const v=r.values as unknown[];if(!v.slice(1).some(x=>x!=null&&text(x)))return;const x:Row={_line:i};h.forEach((key,j)=>x[key]=text(v[j+1]));const errors:string[]=[];const sku=x.seller_sku||"";if(!sku)errors.push("seller_sku required");if(seen.has(sku.toLowerCase()))errors.push("duplicate SKU in file");seen.add(sku.toLowerCase());if(!x.product_title||!x.model_code||!x.brand||!x.size||!x.colour)errors.push("product, model, brand, size and colour required");for(const k of ["cost_price","mrp","selling_price","inventory","reorder_level"])if(x[k]!==""&&(!Number.isFinite(Number(x[k]))||Number(x[k])<0))errors.push(k+" must be non-negative");if(!x.mrp||n(x.mrp)<=0||!x.selling_price||n(x.selling_price)<=0)errors.push("MRP and selling price must be > 0");if(x.inventory!==""&&!Number.isInteger(n(x.inventory)))errors.push("inventory must be a whole number");if(x.flipkart_product_id_fsn&&!/^[A-Za-z0-9]{13,16}$/.test(x.flipkart_product_id_fsn))errors.push("invalid FSN");if(x.category_attributes_json){try{const a=JSON.parse(x.category_attributes_json);if(!a||Array.isArray(a)||typeof a!=="object")errors.push("category attributes must be JSON object");}catch{errors.push("invalid category JSON");}}const found=existing.get(sku.toLowerCase());if(found){x._kind="update";if(found.model&&found.model!==x.model_code)errors.push("SKU belongs to another model");}else{x._kind="new";if(rows.some(y=>y.model===x.model_code))errors.push("new variant under an existing model: add via Products first");}x._error=errors.join("; ");out.push(x);});if(!out.length)throw Error("No data rows found.");setPreview(out);setNotice(out.filter(x=>x._error).length+" row(s) need correction. No data imported.");}catch(e){setNotice("Excel validation failed: "+(e instanceof Error?e.message:String(e)));}};
+ const importData=async()=>{if(!db||!org||preview.some(x=>x._error)||!preview.length)return;setBusy(true);try{const {data:u}=await db.auth.getUser();if(!u.user)throw Error("Session expired.");const bySku=new Map(rows.map(x=>[x.sku.toLowerCase(),x]));const updates=preview.filter(x=>x._kind==="update");for(const x of updates){const p=bySku.get(x.seller_sku.toLowerCase());if(!p)throw Error("Refresh required for "+x.seller_sku);const {error}=await db.from("product_variants").update({cost_price:n(x.cost_price,p.cost),mrp:n(x.mrp,p.mrp),selling_price:n(x.selling_price,p.price),reorder_level:n(x.reorder_level,p.reorder),gst_rate:n(x.gst_rate)}).eq("org_id",org).eq("id",p.id);if(error)throw Error(x.seller_sku+": "+error.message);if(x.inventory!==""){const delta=n(x.inventory)-p.stock;if(delta){const {error:e}=await db.from("stock_movements").insert({variant_id:p.id,quantity_delta:delta,movement_type:"adjustment",reason:"Bulk Excel inventory import",source_type:"bulk_import",idempotency_key:"xlsx-"+crypto.randomUUID(),actor_id:u.user.id});if(e)throw Error("Stock update "+x.seller_sku+": "+e.message);}}if(x.flipkart_product_id_fsn||x.flipkart_listing_id){const {error:e}=await db.from("marketplace_variant_details").upsert({org_id:org,product_id:p.productId,variant_id:p.id,marketplace:"flipkart",seller_sku:p.sku,external_product_id:x.flipkart_product_id_fsn||p.fsn||null,flipkart_listing_id:x.flipkart_listing_id||p.listingId||null},{onConflict:"org_id,marketplace,variant_id"});if(e)throw Error("Mapping "+x.seller_sku+": "+e.message);}}
+  const groups=new Map<string,Row[]>();for(const x of preview.filter(x=>x._kind==="new"))groups.set(x.model_code,(groups.get(x.model_code)||[]).concat(x));for(const [model,g] of groups){const a=g[0],loa=needsLOA(a.brand);const attrs=a.category_attributes_json?JSON.parse(a.category_attributes_json):{};const images=[a.primary_image_url,...(a.additional_image_urls||"").split(/\r?\n/)].map(text).filter(Boolean);const {error}=await db.rpc("create_product_with_flipkart_details",{p_org_id:org,p_product:{product_code:model,model_number:model,name:a.product_title,brand:a.brand,category:a.vertical||"Footwear",audience:(a.audience||"Unisex").toLowerCase(),footwear_type:a.footwear_type||"Other",description:a.description||"",hsn_code:a.hsn||"",default_gst_rate:n(a.gst_rate),image_urls:images,footwear_attributes:{material:a.material||"",closure_type:a.closure_type||"",pattern:a.pattern||"",sole_material:a.sole_material||"",heel_height:a.heel_height||"",occasion:a.occasion||"",ideal_for:a.ideal_for||"",toe_shape:a.toe_shape||"",heel_type:a.heel_type||"",ankle_height:a.ankle_height||"",warranty:a.warranty||"",sales_package:a.sales_package||""}},p_variants:g.map(x=>({sku:x.seller_sku,size_label:x.size,color_name:x.colour,cost_price:n(x.cost_price),mrp:n(x.mrp),selling_price:n(x.selling_price),gst_rate:n(x.gst_rate),reorder_level:n(x.reorder_level),opening_qty:n(x.inventory),flipkart_product_id:x.flipkart_product_id_fsn||"",flipkart_listing_id:x.flipkart_listing_id||""})),p_flipkart_details:{country_of_origin:a.country_of_origin_iso2||"IN",manufacturer_name:a.manufacturer_name||"",manufacturer_address:a.manufacturer_address||"",packer_name:a.packer_name||"",packer_address:a.packer_address||"",importer_name:a.importer_name||"",importer_address:a.importer_address||"",brand_approval_required:loa,brand_approval_status:loa?(a.brand_approval_status||"pending"):"not_required",brand_approval_request_id:a.brand_approval_request_id||"",brand_proof_type:loa?"brand_authorization_letter":(a.brand_proof_type||"purchase_invoice"),brand_proof_reference:a.brand_proof_reference||"",package_weight_kg:a.package_weight_kg||null,package_length_cm:a.package_length_cm||null,package_width_cm:a.package_width_cm||null,package_height_cm:a.package_height_cm||null,package_name:a.package_name||"DEFAULT",location_id:a.seller_location_id||"",location_status:a.location_status||"ENABLED",fulfillment_profile:a.fulfillment_profile||"NON_FBF",dispatch_sla_days:a.dispatch_sla_days||null,shipping_provider:a.shipping_provider||"SELLER",procurement_type:a.procurement_type||"REGULAR",tax_code:a.flipkart_tax_code||"",generic_name:a.generic_name||"",category_attributes:attrs,image_urls:images,variants:g.map(x=>({seller_sku:x.seller_sku,flipkart_product_id:x.flipkart_product_id_fsn||"",flipkart_listing_id:x.flipkart_listing_id||"",color_name:x.colour,size_label:x.size,selling_price:n(x.selling_price),mrp:n(x.mrp)}))}});if(error)throw Error("Create "+model+": "+error.message);}
+  setPreview([]);setFileName("");setNotice("Import completed. "+updates.length+" existing SKU(s) updated and "+preview.filter(x=>x._kind==="new").length+" new SKU(s) created. No Flipkart listing was published.");await refresh();
+ }catch(e){setNotice("Import stopped: "+(e instanceof Error?e.message:String(e))+". Refresh before retrying; earlier completed rows may already be saved.");await refresh();}finally{setBusy(false);}};
+ const list=async(p:SKU)=>{if(!db||!org)return;if(!p.fsn||!p.location||!p.hsn||!p.tax||!p.manufacturer||!p.manufacturerAddress||!p.packer||!p.packerAddress){setNotice("Complete FSN, location, HSN/tax, manufacturer and packer data for "+p.sku);return;}if(p.approvalRequired&&p.approvalStatus!=="approved"){setNotice(p.brand+" LOA approval is not approved for "+p.sku);return;}setBusySku(p.sku);const payload={product_id:p.fsn,price:{mrp:p.mrp,selling_price:p.price,currency:"INR"},tax:{hsn:p.hsn,tax_code:p.tax},listing_status:"INACTIVE",fulfillment_profile:p.fulfilment||"NON_FBF",fulfillment:{dispatch_sla:n(p.sla,2),shipping_provider:p.shipping,procurement_type:p.procurement},packages:[{name:p.packageName,dimensions:{length:n(p.length),breadth:n(p.width),height:n(p.height)},weight:n(p.weight)}],locations:[{id:p.location,status:p.locationStatus,inventory:0}],address_label:{manufacturer_details:[p.manufacturer+" "+p.manufacturerAddress],packer_details:[p.packer+" "+p.packerAddress],countries_of_origin:[p.country]}};const {data,error}=await db.functions.invoke("flipkart-marketplace",{body:{action:"create_listing",orgId:org,listings:{[p.sku]:payload}}});setBusySku("");setNotice(error?.message||data?.error||(data?.ok?"Inactive listing submitted for "+p.sku:"Check Flipkart sync job for "+p.sku));await refresh();};
+ const test=async()=>{if(!db||!org)return;const {data,error}=await db.functions.invoke("flipkart-marketplace",{body:{action:"connection_test",orgId:org}});setNotice(error?.message||data?.error||data?.message||"Connection test completed.");await refresh();};
+ const active=rows.filter(x=>x.status==="active").length;const inactive=rows.filter(x=>x.status==="inactive").length;const failed=rows.filter(x=>x.status==="error"||x.syncStatus==="failure").length;
+ return <>
+  <section className="metric-grid"><article className="metric-card"><div className="metric-top"><span>Total SKUs</span></div><strong className="metric-value">{rows.length}</strong><p>Operations size/colour variants</p></article><article className="metric-card"><div className="metric-top"><span>Active listings</span></div><strong className="metric-value">{active}</strong><p>Flipkart status</p></article><article className="metric-card"><div className="metric-top"><span>Inactive listings</span></div><strong className="metric-value">{inactive}</strong><p>Seller offers not active</p></article><article className="metric-card"><div className="metric-top"><span>Failed syncs</span></div><strong className="metric-value">{failed}</strong><p>Needs review</p></article></section>
+  {notice&&<div className="toast" role="status">{notice}<button onClick={()=>setNotice("")}>×</button></div>}
+  <section className="panel"><div className="panel-title"><div><h2>Flipkart Seller API</h2><p>Credentials remain in Supabase Edge Function secrets. Create-listing requests are submitted as INACTIVE with zero stock.</p></div><div className="report-actions"><button className="button secondary" onClick={test} disabled={!org}>Test connection</button><button className="button secondary" onClick={()=>void refresh()}>Refresh</button></div></div><div className="notice"><span>i</span><p>Configure FLIPKART_APP_ID, FLIPKART_APP_SECRET and OPS_ALLOWED_ORIGIN as Supabase Edge Function secrets. The listing API requires an existing FSN. Stock import does not publish or sync stock to Flipkart.</p></div></section>
+  <section className="panel"><div className="panel-title"><div><h2>Flipkart listings by SKU</h2><p>One row per size/colour variant; status is read from the Operations marketplace tables.</p></div></div>{loading?<p>Loading…</p>:<div className="table-wrap"><table><thead><tr><th>Seller SKU</th><th>Product / size / colour</th><th>FSN / listing ID</th><th>Price</th><th>Ops stock</th><th>Brand approval</th><th>Status / last sync</th><th>Action</th></tr></thead><tbody>{rows.map(p=><tr key={p.id}><td className="mono">{p.sku}</td><td><strong>{p.name}</strong><small>{p.brand} · {p.size} · {p.color}</small></td><td className="mono">{p.fsn||"FSN missing"}<small>{p.listingId||"Listing ID pending"}</small></td><td>₹{p.price}<small>MRP ₹{p.mrp}</small></td><td>{p.stock}</td><td><span className={p.approvalRequired&&p.approvalStatus!=="approved"?"pill warning":"pill success"}>{p.approvalRequired?p.approvalStatus:"Invoice proof"}</span></td><td><span className={p.status==="active"?"pill success":p.status==="error"?"pill warning":"pill"}>{p.status}</span><small>{p.syncStatus||"Not synced"}</small>{p.lastError&&<small>{p.lastError.slice(0,100)}</small>}</td><td>{["unmapped","error"].includes(p.status)?<button className="button secondary" disabled={busySku===p.sku} onClick={()=>void list(p)}>{busySku===p.sku?"Submitting…":"List on Flipkart"}</button>:<span className="pill">Already submitted</span>}</td></tr>)}</tbody></table></div>}</section>
+  <section className="panel"><div className="panel-title"><div><h2>Excel bulk import (.xlsx)</h2><p>One row per SKU. Upload, validate and preview before confirming.</p></div><button className="button secondary" onClick={()=>void download()}>↓ Download .xlsx template</button></div><label className="field"><span>Select workbook</span><input type="file" accept=".xlsx" onChange={e=>{const f=e.target.files?.[0];if(f)void parse(f);}}/></label>{fileName&&<p className="subheading" style={{marginTop:10}}>{fileName}</p>}
+   {preview.length>0&&<><div className="steps" style={{margin:"14px 0"}}><span>{preview.length} rows</span><span>{preview.filter(x=>x._kind==="new").length} new SKUs</span><span>{preview.filter(x=>x._kind==="update").length} updates</span><span>{preview.filter(x=>x._error).length} errors</span></div><div className="table-wrap"><table><thead><tr><th>Row</th><th>SKU</th><th>Model</th><th>Action</th><th>MRP / selling</th><th>Stock</th><th>Validation</th></tr></thead><tbody>{preview.map(x=><tr key={x._line}><td>{x._line}</td><td>{x.seller_sku}</td><td>{x.product_title}<small>{x.model_code}</small></td><td>{x._kind}</td><td>₹{x.mrp} / ₹{x.selling_price}</td><td>{x.inventory||"No change"}</td><td>{x._error?<span className="pill warning">{x._error}</span>:<span className="pill success">Valid</span>}</td></tr>)}</tbody></table></div><div className="notice"><span>!</span><p>Confirming import writes to Operations only. It does not create or activate Flipkart listings. New models can contain multiple variant rows; adding a new variant to an existing model must currently be done in Products first, then imported as an update.</p></div><div className="form-actions"><button className="button secondary" onClick={()=>{setPreview([]);setFileName("");}}>Cancel</button><button className="button primary" disabled={busy||preview.some(x=>x._error)} onClick={()=>void importData()}>{busy?"Importing…":"Confirm import"}</button></div></>}
+  </section>
+  <section className="panel"><div className="panel-title"><div><h2>Recent sync jobs</h2><p>Audit trail from the Flipkart Edge Function.</p></div></div>{jobs.length?<div className="table-wrap"><table><thead><tr><th>Created</th><th>Action</th><th>SKUs</th><th>Status</th><th>Error</th></tr></thead><tbody>{jobs.map(j=><tr key={j.id}><td>{new Date(j.created_at).toLocaleString("en-IN")}</td><td>{j.action}</td><td>{j.sku_count}</td><td>{j.status}</td><td>{j.error_message||"—"}</td></tr>)}</tbody></table></div>:<p className="subheading">No sync jobs yet.</p>}</section>
+ </>;
 }
