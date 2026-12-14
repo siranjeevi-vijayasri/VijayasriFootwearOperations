@@ -73,12 +73,13 @@ export default function OperationsPage(){
   return ()=>{mounted=false;subscription.unsubscribe();};
  },[supabase]);
  useEffect(()=>{if(!supabase&&hydrated){localStorage.setItem("vijayasri-operations-demo-v1",JSON.stringify(store));}},[store,hydrated,supabase]);
+ const sessionUserId=session?.user?.id;
  useEffect(()=>{
-  if(!supabase||!session?.user)return;
+  if(!supabase||!sessionUserId)return;
   let mounted=true;
   (async()=>{
    setWorkspaceLoading(true);
-   const {data:membership,error:membershipError}=await supabase.from("org_memberships").select("org_id").eq("user_id",session.user.id).eq("status","active").limit(1).maybeSingle();
+   const {data:membership,error:membershipError}=await supabase.from("org_memberships").select("org_id").eq("user_id",sessionUserId).eq("status","active").limit(1).maybeSingle();
    if(!mounted)return;
    if(membershipError||!membership?.org_id){setAuthError(membershipError?.message||"No active Operations organisation is linked to this login.");setWorkspaceLoading(false);return;}
    const activeOrgId=membership.org_id as string;setOrgId(activeOrgId);
@@ -116,7 +117,7 @@ export default function OperationsPage(){
    setStore(current=>({...current,products:loaded}));setWorkspaceLoading(false);
   })().catch(error=>{if(mounted){setAuthError(error instanceof Error?error.message:"Unexpected database error.");setWorkspaceLoading(false);}});
   return ()=>{mounted=false;};
- },[supabase,session?.user.id]);
+ },[supabase,sessionUserId]);
  const update=(name:string,value:string)=>setValues(v=>({...v,[name]:value}));
  const reset=()=>{setValues({});setShowForm(false);};
  const addMovement=(product:Product,quantity:number,reason:string,source:string)=>({id:id(),product:product.name,quantity,reason,source,date:new Date().toISOString()});
