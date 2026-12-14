@@ -204,17 +204,19 @@ Deno.serve(async (request: Request) => {
     const responseMap = result && typeof result === "object" ? result as Record<string, Record<string, unknown>> : {};
     const values = Object.values(responseMap);
     const hasSkuFailure = values.some(value => value && typeof value === "object" && ["failure", "warning"].includes(String(value.status).toLowerCase()));
-    const status = !response.ok ? "failed" : hasSkuFailure ? "partial" : "success";
+    const missingInventoryResults = action === "update_inventory" && Object.keys(listings ?? {}).some(sku => !responseMap[sku] || !nonEmpty(responseMap[sku].status));
+    const status = !response.ok ? "failed" : hasSkuFailure || missingInventoryResults ? "partial" : "success";
 
     if (listings && ["create_listing", "update_listing", "update_inventory", "update_price"].includes(action)) {
       const now = new Date().toISOString();
       for (const sku of Object.keys(listings)) {
         const remote = responseMap[sku] ?? {};
-        const remoteStatus = String(remote.status ?? (response.ok ? "success" : "failure")).toLowerCase();
+        const remoteStatus = String(remote.status ?? (response.ok && action !== "update_inventory" ? "success" : "failure")).toLowerCase();
+        const missingInventoryStatus = action === "update_inventory" && !nonEmpty(remote.status);
         const update: Record<string, unknown> = {
           last_sync_status: remoteStatus,
           last_sync_at: now,
-          last_error: remoteStatus === "failure" || remoteStatus === "warning" ? JSON.stringify(remote).slice(0, 2000) : null,
+          last_error: missingInventoryStatus ? "Flipkart did not return a per-SKU inventory status." : remoteStatus === "failure" || remoteStatus === "warning" ? JSON.stringify(remote).slice(0, 2000) : null,
           updated_at: now,
         };
         if (action === "create_listing" || action === "update_listing") {
