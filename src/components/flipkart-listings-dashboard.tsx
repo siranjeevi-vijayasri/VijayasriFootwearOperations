@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 type ProductRow = {
   id: string; modelId: string; name: string; brand: string; sku: string;
@@ -16,7 +17,7 @@ type ListingRow = {
 type Filter = "All" | "Active" | "Inactive" | "Pending";
 
 export default function FlipkartListingsDashboard({ supabase, orgId, products, onList }: {
-  supabase: any; orgId: string; products: ProductRow[];
+  supabase: SupabaseClient; orgId: string; products: ProductRow[];
   onList: (product: ProductRow) => Promise<void>;
 }) {
   const [rows, setRows] = useState<ListingRow[]>([]);

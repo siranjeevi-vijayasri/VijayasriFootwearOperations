@@ -34,6 +34,12 @@ Do not apply the older `20261213_marketplace_product_attributes.sql` draft: it t
 - [x] Product entry supports one product model with multiple unique size/colour seller SKUs.
 - [x] Product entry captures model/style, footwear descriptors, HSN, GST rate, exact Flipkart tax code, country of origin ISO-2 code, manufacturer/packer/importer labels, package dimensions/weight, fulfilment profile, dispatch SLA, shipping provider, procurement type, local/zonal/national shipping fees, seller location ID, images and category attributes.
 - [x] FSN and existing listing ID can be mapped per sellable SKU.
+- [x] Marketplace navigation and per-SKU listing status view are wired into Operations.
+- [x] Per-SKU “List on Flipkart” submits an INACTIVE offer with zero initial inventory; it requires an existing FSN, seller location, tax/address-label data and approved LOA for Walkaroo/Bata.
+- [x] ExcelJS-based .xlsx template, upload validation, row preview, and explicit import confirmation are implemented.
+- [x] New models with multiple size/colour variants and updates to existing SKUs are supported by the bulk import. Existing SKU stock changes go through an idempotent, permission-checked stock-ledger RPC.
+- [ ] Apply `20261216_bulk_excel_stock_adjustment_rpc.sql` to the dedicated Operations Supabase project before using Excel imports that change stock.
+- [ ] Verify the Excel import RPC and stock ledger adjustment against the live Operations schema before production use.
 - [x] Walkaroo and Bata are marked as requiring brand LOA approval; their records can be saved while approval is pending.
 - [x] Other brands use purchase-invoice proof and do not require the LOA gate.
 - [x] The Flipkart Edge Function checks organization membership and catalogue-write permission, writes organization-scoped sync audit records, and blocks create/update listing actions for Walkaroo/Bata until stored approval status is `approved`.
@@ -56,7 +62,7 @@ Amazon is explicitly deferred. No Amazon product-entry fields or SP-API operatio
 - [x] Product and variant reads connected to the dedicated Operations database.
 - [x] Product creation connected to the atomic Flipkart product RPC.
 - [ ] Configure `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in the Netlify site environment before using the shared product catalogue.
-- [ ] Build and functionally validate authentication, product creation, variant mapping, stock aggregation, RLS and brand approval persistence.
+- [ ] Build and functionally validate authentication, product creation, variant mapping, stock aggregation, RLS, brand approval persistence, XLSX parsing and bulk import.
 - [ ] Implement Operations image Storage uploads and image gallery management.
 - [ ] Connect suppliers, purchases, receipts, POS sales, customers, returns, staff, stock adjustments and reports to database tables/RPCs.
 - [ ] Implement invoice/PDF generation, GST configuration/numbering, payment settlement/refunds and supplier reconciliation.
@@ -81,4 +87,4 @@ Do not enable live Flipkart listing or inventory sync until the separate Flipkar
 
 - The Operations app is Next.js and requires a compatible Next.js host/runtime. Configure the host's supported Next.js deployment adapter/runtime.
 - The customer-facing catalogue remains on its existing hosting pipeline; changes to Operations do not deploy or modify the public catalogue.
-- No build, lint or functional tests were run for this code update, consistent with the requested no-testing scope. Keep the pull request in draft until validation is scheduled.
+- No build, lint or functional tests were run for this feature update. Apply the new stock RPC migration and run build/typecheck plus authenticated import/listing tests before deployment. Keep production marketplace actions disabled until Flipkart credentials and seller location are configured.

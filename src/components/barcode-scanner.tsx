@@ -26,7 +26,7 @@ export default function BarcodeScanner({ onDetected, onClose }: { onDetected: (v
       controls = nextControls;
       if (!active) controls.stop();
     }).catch(() => setError("Unable to start the camera. Allow camera permission and use HTTPS."));
-    return () => { active = false; controls?.stop(); reader.reset(); };
+    return () => { active = false; controls?.stop(); };
   }, []);
   return <div className="panel scanner-panel"><div className="panel-title"><div><h2>Scan product barcode</h2><p>Point your mobile camera at the product label.</p></div><button className="button secondary" onClick={onClose}>Close</button></div><video ref={videoRef} className="barcode-video" style={{ width: "100%", maxHeight: 420, background: "#111", borderRadius: 12 }} muted playsInline autoPlay />{error && <div className="notice"><span>!</span><p>{error}</p></div>}</div>;
 }

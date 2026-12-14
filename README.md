@@ -15,6 +15,8 @@ A dedicated operations workspace for Vijayasri Footwear, separate from the exist
 - POS sales with stock checks, payment method and operator-entered GST rate
 - Customer directory
 - Staff directory with role labels
+- Flipkart listings view with per-SKU inactive listing submission and sync status
+- Excel (.xlsx) template, upload validation, preview and confirmed bulk import for new models and existing SKUs
 - CSV exports for products, sales, purchases and stock ledger
 
 ## Local run
@@ -28,7 +30,7 @@ npm run dev
 Open http://localhost:3000. Without Supabase environment variables, the app runs in local demo mode. To use the shared product catalogue, copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` from the dedicated VijayasriOperations project. Netlify requires the same variables in its site environment settings.
 
 ## Important limitations
-This is a local prototype, not production-ready accounting or multi-user inventory software. The product catalogue now has an authenticated Supabase path: when the two public environment variables are configured, the app signs in with Supabase Auth, loads the organisation's products/variants/available stock, and creates products plus Flipkart metadata through an atomic RPC. The Flipkart seller-fields migration has been applied to the dedicated VijayasriOperations project. The other Operations modules (sales, purchases, suppliers, customer records, adjustments and reports) are still local-only; do not use them for live transactions yet. The new code has not been built or functionally tested. Data does not sync between devices or users. Database-backed POS, purchases, suppliers, customer records, stock adjustments, invoice/PDF generation, refunds, supplier reconciliation and live marketplace API calls still require further implementation. RLS and product creation are enforced by the Operations database; no service-role key is used in the browser. Do not enter real customer or financial data in this demo.
+This is a local prototype, not production-ready accounting or multi-user inventory software. The product catalogue now has an authenticated Supabase path: when the two public environment variables are configured, the app signs in with Supabase Auth, loads the organisation's products/variants/available stock, and creates products plus Flipkart metadata through an atomic RPC. The Flipkart seller-fields migration has been applied to the dedicated VijayasriOperations project. The other Operations modules (sales, purchases, suppliers, customer records, adjustments and reports) are still local-only; do not use them for live transactions yet. The latest Flipkart listings and XLSX bulk-import changes have not yet been built or functionally tested. Apply the new stock-adjustment RPC migration before importing stock changes. Data does not sync between devices or users. Database-backed POS, purchases, suppliers, customer records, stock adjustments, invoice/PDF generation, refunds, supplier reconciliation and live marketplace API calls still require further implementation. RLS and product creation are enforced by the Operations database; no service-role key is used in the browser. Do not enter real customer or financial data in this demo.
 
 The existing public catalogue repository and its Supabase project must remain unchanged. Never commit credentials or secrets.
 
