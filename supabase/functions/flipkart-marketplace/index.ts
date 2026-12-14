@@ -202,7 +202,7 @@ Deno.serve(async (request: Request) => {
       for (const sku of Object.keys(listings)) {
         const remote = responseMap[sku] ?? {};
         const remoteStatus = String(remote.status ?? (response.ok ? "success" : "failure")).toLowerCase();
-        const listingStatus = remoteStatus === "failure" ? "error" : String((listings[sku] as JsonObject).listing_status ?? "INACTIVE").toLowerCase();
+        const listingStatus = remoteStatus === "failure" ? "error" : remoteStatus === "warning" ? "pending" : String((listings[sku] as JsonObject).listing_status ?? "INACTIVE").toLowerCase();
         await admin.from("marketplace_variant_details").update({
           listing_status: listingStatus, last_sync_status: remoteStatus,
           last_sync_at: now, last_error: remoteStatus === "failure" || remoteStatus === "warning" ? JSON.stringify(remote).slice(0, 2000) : null,

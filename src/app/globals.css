@@ -28,3 +28,6 @@
 
 .brand-approval-cell{display:grid;gap:6px;min-width:138px}.brand-approval-cell select,.brand-approval-cell input{width:100%;min-width:0;max-width:100%;font-size:12px;padding:7px 8px}
 .flipkart-mapping-cell{display:grid;gap:6px;min-width:138px}.flipkart-mapping-cell input{width:100%;min-width:0;max-width:100%;font-size:12px;padding:7px 8px}.flipkart-mapping-cell .button{white-space:nowrap;padding:6px 8px;font-size:11px}
+
+.listing-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 14px}.listing-filters .search{margin:0 0 0 auto;min-width:220px}.listing-error{display:block;max-width:240px;white-space:normal;color:#a14e42;font-size:9px;line-height:1.5}.listing-filters button:disabled{opacity:.6;cursor:wait}
+@media(max-width:760px){.listing-filters .search{margin:4px 0 0;max-width:none;flex:1 1 100%}.listing-filters{gap:6px}}
