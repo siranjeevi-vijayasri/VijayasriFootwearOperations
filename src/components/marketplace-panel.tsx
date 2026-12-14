@@ -58,7 +58,7 @@ export default function MarketplacePanel(){
   if(error)throw new Error(error.message);
   if(!data?.ok)throw new Error(data?.error||"Flipkart inventory request failed.");
   const response=data.result&&typeof data.result==="object"?data.result:{};
-  const failures=batch.filter(item=>["failure","warning"].includes(String(response[item.sku]?.status||"").toLowerCase()));
+  const failures=batch.filter(item=>String(response[item.sku]?.status||"").toLowerCase()!=="success");
   if(failures.length)throw new Error(failures.map(item=>item.sku+": "+JSON.stringify(response[item.sku])).join("; "));
   return batch.length;
  };
