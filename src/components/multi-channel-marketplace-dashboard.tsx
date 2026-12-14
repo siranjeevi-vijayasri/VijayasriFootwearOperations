@@ -6,7 +6,7 @@ import FlipkartListingsDashboard from "@/components/flipkart-listings-dashboard"
 
 type ProductRow = {
   id: string; modelId: string; name: string; brand: string; sku: string;
-  category: string; size: string; color: string; price: number; stock: number;
+  category?: string; size: string; color: string; price: number; stock: number;
   flipkartFsn: string; flipkartListingId: string; listingStatus: string;
 };
 
@@ -36,10 +36,10 @@ export default function MultiChannelMarketplaceDashboard({ supabase, orgId, prod
   const [category, setCategory] = useState("All categories");
   const [query, setQuery] = useState("");
 
-  const categories = useMemo(() => ["All categories", ...Array.from(new Set(products.map(p => p.category).filter(Boolean))).sort()], [products]);
+  const categories = useMemo(() => ["All categories", ...Array.from(new Set(products.map(p => p.category || "").filter(Boolean))).sort()], [products]);
   const filteredProducts = useMemo(() => products.filter(p =>
     (category === "All categories" || p.category === category) &&
-    [p.name, p.brand, p.sku, p.category].join(" ").toLowerCase().includes(query.toLowerCase())
+    [p.name, p.brand, p.sku, p.category || ""].join(" ").toLowerCase().includes(query.toLowerCase())
   ), [products, category, query]);
 
   const connectedCount = channels.filter(c => c.state === "Connected").length;
