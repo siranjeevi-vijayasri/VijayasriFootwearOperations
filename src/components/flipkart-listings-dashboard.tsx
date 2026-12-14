@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 type ProductRow = {
   id: string; modelId: string; name: string; brand: string; sku: string;
