@@ -158,6 +158,15 @@ Deno.serve(async (request: Request) => {
         }
         if (action === "update_listing" && ["unmapped", "error"].includes(mapping.listing_status)) throw new Error("SKU " + sku + " has no successfully created Flipkart listing to update.");
         if (["update_price", "update_inventory"].includes(action) && !["active", "inactive"].includes(mapping.listing_status)) throw new Error("SKU " + sku + " must have an active or inactive Flipkart listing before price or inventory updates.");
+        if (action === "update_inventory") {
+          const inventoryUpdate = object(listings?.[sku], "Inventory update for SKU " + sku);
+          if (inventoryUpdate.product_id !== mapping.external_product_id) throw new Error("SKU " + sku + " inventory payload FSN does not match the saved Flipkart mapping.");
+          const locations = Array.isArray(inventoryUpdate.locations) ? inventoryUpdate.locations : [];
+          if (locations.length !== 1) throw new Error("SKU " + sku + " must contain exactly one authorised seller location.");
+          const location = object(locations[0], "Inventory location for SKU " + sku);
+          if (location.id !== detail.flipkart_location_id) throw new Error("SKU " + sku + " location does not match the authorised seller location saved in Operations.");
+          if (!Number.isInteger(Number(location.inventory)) || Number(location.inventory) < 0) throw new Error("SKU " + sku + " inventory must be a non-negative whole number.");
+        }
       }
     }
 
@@ -195,19 +204,27 @@ Deno.serve(async (request: Request) => {
     const responseMap = result && typeof result === "object" ? result as Record<string, Record<string, unknown>> : {};
     const values = Object.values(responseMap);
     const hasSkuFailure = values.some(value => value && typeof value === "object" && ["failure", "warning"].includes(String(value.status).toLowerCase()));
-    const status = !response.ok ? "failed" : hasSkuFailure ? "partial" : "success";
+    const missingInventoryResults = action === "update_inventory" && Object.keys(listings ?? {}).some(sku => !responseMap[sku] || !nonEmpty(responseMap[sku].status));
+    const status = !response.ok ? "failed" : hasSkuFailure || missingInventoryResults ? "partial" : "success";
 
-    if (listings && (action === "create_listing" || action === "update_listing")) {
+    if (listings && ["create_listing", "update_listing", "update_inventory", "update_price"].includes(action)) {
       const now = new Date().toISOString();
       for (const sku of Object.keys(listings)) {
         const remote = responseMap[sku] ?? {};
-        const remoteStatus = String(remote.status ?? (response.ok ? "success" : "failure")).toLowerCase();
-        const listingStatus = remoteStatus === "failure" ? "error" : remoteStatus === "warning" ? "pending" : String((listings[sku] as JsonObject).listing_status ?? "INACTIVE").toLowerCase();
-        await admin.from("marketplace_variant_details").update({
-          listing_status: listingStatus, last_sync_status: remoteStatus,
-          last_sync_at: now, last_error: remoteStatus === "failure" || remoteStatus === "warning" ? JSON.stringify(remote).slice(0, 2000) : null,
+        const remoteStatus = String(remote.status ?? (response.ok && action !== "update_inventory" ? "success" : "failure")).toLowerCase();
+        const missingInventoryStatus = action === "update_inventory" && !nonEmpty(remote.status);
+        const update: Record<string, unknown> = {
+          last_sync_status: remoteStatus,
+          last_sync_at: now,
+          last_error: missingInventoryStatus ? "Flipkart did not return a per-SKU inventory status." : remoteStatus === "failure" || remoteStatus === "warning" ? JSON.stringify(remote).slice(0, 2000) : null,
           updated_at: now,
-        }).eq("org_id", orgId).eq("marketplace", "flipkart").eq("seller_sku", sku);
+        };
+        if (action === "create_listing" || action === "update_listing") {
+          update.listing_status = remoteStatus === "failure" ? "error" : remoteStatus === "warning" ? "pending" : String((listings[sku] as JsonObject).listing_status ?? "INACTIVE").toLowerCase();
+        }
+        const { error: syncUpdateError } = await admin.from("marketplace_variant_details").update(update)
+          .eq("org_id", orgId).eq("marketplace", "flipkart").eq("seller_sku", sku);
+        if (syncUpdateError) console.error("Could not update Flipkart sync state for", sku, syncUpdateError.message);
       }
     }
     await admin.from("marketplace_sync_jobs").update({
