@@ -1,7 +1,6 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import FlipkartListingsDashboard from "@/components/flipkart-listings-dashboard";
 import MultiChannelMarketplaceDashboard from "@/components/multi-channel-marketplace-dashboard";
 import BarcodeScanner from "@/components/barcode-scanner";
 import Barcode from "react-barcode";
