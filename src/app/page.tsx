@@ -250,7 +250,7 @@ export default function OperationsPage(){
  const saveStaff=(e:FormEvent<HTMLFormElement>)=>{e.preventDefault();setStore(s=>({...s,staff:[{id:id(),name:values.name.trim(),email:values.email,role:values.role||"Cashier",active:true},...s.staff]}));notify("Staff member added. Access is recorded locally only until authentication is configured.");};
  const persistStockMovement=async(product:Product,delta:number,movementType:string,reason:string)=>{
   if(!supabase||!orgId)return;
-  const {error}=await supabase.rpc("ops_record_stock_movement",{p_variant_id:product.id,p_quantity_delta:delta,p_movement_type:movementType,p_reason:reason,p_idempotency_key:"ops-ui-"+crypto.randomUUID()});
+  const {error}=await supabase.rpc("ops_record_stock_movement",{p_org_id:orgId,p_variant_id:product.id,p_quantity_delta:delta,p_movement_type:movementType,p_reason:reason,p_idempotency_key:"ops-ui-"+crypto.randomUUID()});
   if(error)throw new Error(error.message);
  };
  const syncFlipkartStock=async(product:Product,available:number)=>{
