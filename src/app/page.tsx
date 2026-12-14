@@ -1,7 +1,6 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import MarketplacePanel from "@/components/marketplace-panel";
 import FlipkartListingsDashboard from "@/components/flipkart-listings-dashboard";
 import BarcodeScanner from "@/components/barcode-scanner";
 import Barcode from "react-barcode";
@@ -158,6 +157,8 @@ export default function OperationsPage(){
   if(missing.length){setNotice("Cannot list "+product.sku+". Complete: "+missing.join(", ")+".");return;}
   if(!Number.isInteger(product.mrp)||!Number.isInteger(product.price)||product.mrp<0||product.price<0){setNotice("MRP and selling price must be valid non-negative whole rupee values.");return;}
   setListingBusySku(product.sku);setNotice("");
+  const {error:mappingError}=await supabase.from("marketplace_variant_details").upsert({org_id:orgId,product_id:product.modelId,variant_id:product.id,marketplace:"flipkart",seller_sku:product.sku,external_product_id:product.flipkartFsn,updated_at:new Date().toISOString()},{onConflict:"org_id,marketplace,variant_id"});
+  if(mappingError){setListingBusySku("");setNotice("Could not save the Flipkart SKU mapping: "+mappingError.message);return;}
   const payload={
    product_id:product.flipkartFsn,
    price:{mrp:product.mrp,selling_price:product.price,currency:"INR"},
